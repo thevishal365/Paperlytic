@@ -309,7 +309,7 @@ function Index() {
             Discover new research. Stay curious.
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Designed by{" "}
+            Created by{" "}
             <a
               href="https://x.com/thevishal365"
               target="_blank"
@@ -318,6 +318,7 @@ function Index() {
             >
               Vishal
             </a>
+            {" "}with LLMs
           </p>
         </footer>
         <MobileNav />
