@@ -1,73 +1,34 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-
+import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
-import { cn } from "@/lib/utils";
-
-export const navTypographyClass = "font-display text-[0.6875rem] uppercase text-muted-foreground";
-export const navLinkClass =
-  "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
-
-const navItems = [
-  { label: "Feed", to: "/" as const },
-  { label: "About", to: "/about" as const },
-  { label: "Bookmarks", to: "/bookmarks" as const },
-  { label: "Profile", to: "/profile" as const },
-];
+import { primaryNavigation } from "./navigation";
 
 export function SiteHeader() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { user } = useAuth();
-  const avatarUrl =
-    typeof user?.user_metadata["avatar_url"] === "string"
-      ? user.user_metadata["avatar_url"]
-      : undefined;
+  const avatar = user?.user_metadata.avatar_url ?? user?.user_metadata.picture;
+  const initial = user?.email?.charAt(0).toUpperCase() || "P";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-lg">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-6 px-4 py-4 sm:px-6">
-        <Link
-          to="/"
-          resetScroll
-          onClick={() => window.scrollTo(0, 0)}
-          className="flex min-w-0 items-center gap-2"
-        >
-          <img src="/favicon.svg" alt="" className="size-6 shrink-0" />
-          <span className="font-display text-lg font-bold leading-none sm:text-xl">Paperlytic</span>
+    <header className="site-header">
+      <div className="app-container header-inner">
+        <Link to="/" className="wordmark" aria-label="Paperlytic home">
+          <img src="/favicon.svg" alt="" width={34} height={34} />
+          <span>Paperlytic</span>
         </Link>
-
-        <nav aria-label="Primary navigation" className="hidden items-center gap-6 sm:flex">
-          {navItems.map(({ label, to }) => {
-            const active = pathname === to;
-            return (
-              <Link
-                key={to}
-                to={to}
-                resetScroll
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  navLinkClass,
-                  "relative py-2",
-                  active &&
-                    "text-foreground after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-primary",
-                )}
-              >
-                {label === "Profile" && user ? (
-                  <span className="flex items-center gap-2">
-                    <Avatar className="size-6">
-                      <AvatarImage src={avatarUrl} alt="" />
-                      <AvatarFallback className="text-[0.625rem]">
-                        {user.email?.slice(0, 1).toUpperCase() ?? "P"}
-                      </AvatarFallback>
-                    </Avatar>
-                    Profile
-                  </span>
-                ) : (
-                  label
-                )}
-              </Link>
-            );
-          })}
+        <nav aria-label="Primary navigation" className="desktop-nav">
+          {primaryNavigation.map(({ to, label }) => (
+            <Link key={to} to={to} activeOptions={{ exact: true }} className="desktop-nav-link">
+              {to === "/profile" && user && (
+                <Avatar className="size-7">
+                  <AvatarImage src={typeof avatar === "string" ? avatar : undefined} alt="" />
+                  <AvatarFallback aria-hidden="true" className="bg-accent text-xs text-primary">
+                    {initial}
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              {label}
+            </Link>
+          ))}
         </nav>
       </div>
     </header>

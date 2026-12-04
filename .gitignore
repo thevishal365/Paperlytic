@@ -40,3 +40,6 @@ dist-ssr
 .netlify/
 
 supabase/.temp/
+
+# Mocked browser QA working files
+.qa-output/

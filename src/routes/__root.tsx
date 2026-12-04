@@ -2,76 +2,66 @@ import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import {
-  Outlet,
   Link,
+  Outlet,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
   Scripts,
-  type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode, type ComponentProps } from "react";
+import { CircleAlert, Search } from "lucide-react";
+import { ApplicationShell } from "@/components/ApplicationShell";
+import { PageStatus } from "@/components/PageStatus";
 import { Button } from "@/components/ui/button";
 import { AuthProvider } from "@/hooks/use-auth";
-
+import { BASE_FEED_KEY, FEED_CACHE_VERSION } from "@/lib/articles";
 import appCss from "../styles.css?url";
-import spaceMono400 from "@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url";
 import rubik400 from "@fontsource/rubik/files/rubik-latin-400-normal.woff2?url";
-import { FEED_CACHE_VERSION } from "../lib/articles";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
+    <div className="page-width">
+      <h1 className="page-title mb-5">Page not found</h1>
+      <PageStatus
+        icon={Search}
+        title="This page may have moved"
+        description="You can return to the research feed to continue browsing."
+        action={
+          <Button asChild>
+            <Link to="/">Go to feed</Link>
+          </Button>
+        }
+      />
     </div>
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
+function ErrorComponent({ reset }: { reset: () => void }) {
   const router = useRouter();
-  useEffect(() => {}, [error]);
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-          >
-            Try again
-          </Button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
+    <div className="page-width" role="alert">
+      <h1 className="page-title mb-5">This page didn’t load</h1>
+      <PageStatus
+        icon={CircleAlert}
+        title="Paperlytic couldn’t open this page"
+        description="Try loading it again, or return to the feed."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                reset();
+                void router.invalidate();
+              }}
+            >
+              Try again
+            </Button>
+            <Button asChild variant="outline">
+              <a href="/">Go to feed</a>
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 }
@@ -80,34 +70,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { property: "og:site_name", content: "Paperlytic" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      {
-        name: "google-site-verification",
-        content: "RdXOiHpm2tvnH_-_hMeCGRwEVUuW5jtMvUNnIh7MGes",
-      },
+      { name: "google-site-verification", content: "RdXOiHpm2tvnH_-_hMeCGRwEVUuW5jtMvUNnIh7MGes" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      {
-        rel: "preload",
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-        href: spaceMono400,
-      },
-      {
-        rel: "preload",
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-        href: rubik400,
-      },
+      { rel: "stylesheet", href: appCss },
+      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: rubik400 },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon", sizes: "any" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
@@ -116,59 +87,67 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
   }),
   shellComponent: RootShell,
-  component: RootComponent,
+  component: () => <Outlet />,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { queryClient } = Route.useRouteContext();
+  const persistOptions = useMemo<
+    ComponentProps<typeof PersistQueryClientProvider>["persistOptions"]
+  >(() => {
+    const persister = createSyncStoragePersister({
+      storage: typeof window === "undefined" ? undefined : window.localStorage,
+      key: FEED_CACHE_VERSION,
+      throttleTime: 1000,
+    });
+    return {
+      persister: {
+        ...persister,
+        restoreClient: async () => {
+          const restored = await persister.restoreClient();
+          if (!restored) return undefined;
+          restored.clientState.mutations = [];
+          restored.clientState.queries = restored.clientState.queries.filter(
+            ({ state, queryKey }) => {
+              const data = state.data as { pageParams?: number[] } | undefined;
+              // Older sessions could persist a window after offset zero had been evicted.
+              return isDefaultFeed(queryKey) && data?.pageParams?.[0] === 0;
+            },
+          );
+          return restored;
+        },
+      },
+      maxAge: 24 * 60 * 60_000,
+      buster: FEED_CACHE_VERSION,
+      dehydrateOptions: {
+        shouldDehydrateMutation: () => false,
+        shouldDehydrateQuery: ({ queryKey, state }) =>
+          state.data !== undefined && isDefaultFeed(queryKey),
+      },
+    };
+  }, []);
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+          <AuthProvider>
+            <ApplicationShell>{children}</ApplicationShell>
+          </AuthProvider>
+        </PersistQueryClientProvider>
         <Scripts />
       </body>
     </html>
   );
 }
 
-function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
-
-  // localStorage-backed persister; on the server there is no storage, so the
-  // persist client becomes a no-op and SSR renders normally.
-  const persistOptions = useMemo(
-    () => ({
-      persister: createSyncStoragePersister({
-        storage: typeof window === "undefined" ? undefined : window.localStorage,
-        key: FEED_CACHE_VERSION,
-        throttleTime: 1000,
-      }),
-      maxAge: 24 * 60 * 60_000,
-      buster: FEED_CACHE_VERSION,
-      dehydrateOptions: {
-        // Persist only the default feed — never search results.
-        shouldDehydrateQuery: (query: {
-          queryKey: readonly unknown[];
-          state: { status: string };
-        }) =>
-          query.state.status === "success" &&
-          query.queryKey[0] === "articles" &&
-          query.queryKey[1] === "",
-      },
-    }),
-    [],
-  );
-
+function isDefaultFeed(queryKey: readonly unknown[]) {
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-      <AuthProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </AuthProvider>
-    </PersistQueryClientProvider>
+    queryKey.length === BASE_FEED_KEY.length &&
+    BASE_FEED_KEY.every((segment, index) => segment === queryKey[index])
   );
 }

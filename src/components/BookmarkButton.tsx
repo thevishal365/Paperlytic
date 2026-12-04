@@ -1,81 +1,84 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bookmark } from "lucide-react";
-import { useEffect, useState } from "react";
-
+import { Bookmark, LoaderCircle } from "lucide-react";
+import { useRef } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { bookmarkKey, updateBookmark, type BookmarkRow } from "@/hooks/use-bookmarks";
 import type { Article } from "@/lib/articles";
 
-export function BookmarkButton({ article }: { article: Article }) {
-  const { user, isLoading } = useAuth();
+export function BookmarkButton({
+  article,
+  userId,
+  saved,
+  disabled,
+  library = false,
+}: {
+  article: Article;
+  userId?: string;
+  saved: boolean;
+  disabled?: boolean;
+  library?: boolean;
+}) {
   const navigate = useNavigate();
-  const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const doi = article.doi ?? "";
-
-  useEffect(() => {
-    if (!user || !doi) {
-      setSaved(false);
-      return;
-    }
-    let active = true;
-    void supabase
-      .from("bookmarks")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("doi", doi)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (active) setSaved(Boolean(data));
+  const queryClient = useQueryClient();
+  const pending = useRef(false);
+  const mutation = useMutation({
+    networkMode: "always",
+    mutationFn: ({ account, wasSaved }: { account: string; wasSaved: boolean }) =>
+      updateBookmark(account, article, wasSaved),
+    onSuccess: async (bookmark, { account, wasSaved }) => {
+      const key = bookmarkKey(account);
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      queryClient.setQueryData<BookmarkRow[]>(key, (items) => {
+        if (!items) return undefined;
+        const remaining = items.filter((item) => item.doi !== article.doi);
+        return bookmark ? [bookmark, ...remaining] : remaining;
       });
-    return () => {
-      active = false;
-    };
-  }, [doi, user]);
+      if (queryClient.getQueryData(key)) {
+        toast.success(wasSaved ? "Bookmark removed" : "Paper bookmarked");
+      }
+    },
+    onError: (_error, { account, wasSaved }) => {
+      if (queryClient.getQueryData(bookmarkKey(account))) {
+        toast.error(wasSaved ? "Couldn’t remove the bookmark" : "Couldn’t bookmark the paper");
+      }
+    },
+    onSettled: () => {
+      pending.current = false;
+    },
+  });
 
-  const toggle = async () => {
-    // Wait until auth state is known: never treat a loading session as logged out.
-    if (isLoading) return;
-    // Bookmarking requires authentication, but the /bookmarks route itself
-    // stays public — send logged-out users to the existing sign-in UI.
-    if (!user) {
-      await navigate({ to: "/profile" });
-      return;
-    }
-    if (!doi || busy) return;
-    setBusy(true);
-    if (saved) {
-      const { error } = await supabase
-        .from("bookmarks")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("doi", doi);
-      if (!error) setSaved(false);
-    } else {
-      const { error } = await supabase.from("bookmarks").insert({
-        user_id: user.id,
-        doi,
-        title: article.title || "Untitled",
-        journal: article.journal || null,
-        published_date: article.date || null,
-      });
-      if (!error) setSaved(true);
-    }
-    setBusy(false);
-  };
-
+  const label = !userId ? "Sign in to bookmark" : library ? "Remove bookmark" : "Bookmark paper";
+  const action = saved ? "Remove bookmark" : label;
+  const title = article.title?.trim() || "Untitled paper";
   return (
     <Button
       type="button"
-      size="icon"
-      variant={saved ? "default" : "ghost"}
-      disabled={!doi || busy}
-      onClick={() => void toggle()}
-      aria-label={saved ? "Remove bookmark" : "Bookmark paper"}
-      title={saved ? "Remove bookmark" : "Bookmark paper"}
+      size={library ? "default" : "icon"}
+      variant="ghost"
+      className={saved ? "bookmark-action bookmark-saved" : "bookmark-action"}
+      disabled={disabled || mutation.isPending}
+      aria-busy={mutation.isPending}
+      aria-pressed={userId && !library && !disabled ? saved : undefined}
+      aria-label={`${label}: ${title}`}
+      title={action}
+      onClick={() => {
+        if (!userId) {
+          void navigate({ to: "/profile" });
+          return;
+        }
+        if (pending.current) return;
+        pending.current = true;
+        mutation.mutate({ account: userId, wasSaved: saved });
+      }}
     >
-      <Bookmark className={saved ? "fill-current" : undefined} />
+      {mutation.isPending ? (
+        <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
+      ) : (
+        <Bookmark className={saved ? "fill-current" : undefined} aria-hidden="true" />
+      )}
+      {library && <span>{mutation.isPending ? "Removing…" : "Remove"}</span>}
     </Button>
   );
 }

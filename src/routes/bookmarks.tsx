@@ -1,20 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ExternalLink, FileText } from "lucide-react";
-import { useEffect, useState } from "react";
-
-import { MobileNav } from "@/components/MobileNav";
-import { SiteHeader } from "@/components/SiteHeader";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bookmark, CircleAlert, LockKeyhole } from "lucide-react";
+import { BookmarkButton } from "@/components/BookmarkButton";
+import { PaperCard } from "@/components/PaperCard";
+import { InlineError, PageStatus, PaperSkeletons } from "@/components/PageStatus";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
-
-type BookmarkRow = {
-  id: string;
-  doi: string;
-  title: string;
-  journal: string | null;
-  published_date: string | null;
-};
+import { useBookmarks } from "@/hooks/use-bookmarks";
 
 export const Route = createFileRoute("/bookmarks")({
   head: () => ({
@@ -31,83 +22,96 @@ export const Route = createFileRoute("/bookmarks")({
 });
 
 function BookmarksPage() {
-  const { user, isLoading } = useAuth();
-  const [bookmarks, setBookmarks] = useState<BookmarkRow[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) {
-      setBookmarks([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    void supabase
-      .from("bookmarks")
-      .select("id, doi, title, journal, published_date")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        setBookmarks(data ?? []);
-        setLoading(false);
-      });
-  }, [user]);
-
-  const remove = async (id: string) => {
-    const { error } = await supabase.from("bookmarks").delete().eq("id", id);
-    if (!error) setBookmarks((items) => items.filter((item) => item.id !== id));
-  };
+  const { user, isLoading, sessionError, retrySession } = useAuth();
+  const library = useBookmarks(user?.id);
 
   return (
-    <div className="min-h-screen bg-background pb-20 text-foreground sm:pb-0">
-      <div className="mx-auto min-h-screen max-w-3xl bg-card shadow-sm">
-        <SiteHeader />
-        <main className="px-4 py-5 sm:px-6 sm:py-6">
-          <p className="font-display text-[0.6875rem] uppercase text-primary">Your library</p>
-          <h1 className="mt-1 text-xl font-bold sm:text-2xl">Bookmarks</h1>
-          {loading || isLoading ? (
-            <p className="py-12 text-sm text-muted-foreground">Loading bookmarks…</p>
-          ) : bookmarks.length === 0 ? (
-            <p className="mt-5 rounded-2xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground shadow-sm">
-              No bookmarked papers yet.
-            </p>
-          ) : (
-            <ol className="mt-6 space-y-3">
-              {bookmarks.map((item) => (
-                <li
-                  key={item.id}
-                  className="rise rounded-2xl border border-border bg-card p-4 shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md sm:p-5"
-                >
-                  <div className="mb-3 flex items-start justify-between gap-3">
-                    <span className="max-w-[75%] truncate rounded bg-accent px-2 py-1 font-display text-[0.625rem] font-bold uppercase text-primary">
-                      {item.journal || "Independent research"}
-                    </span>
-                  </div>
-                  <h2 className="text-base font-bold leading-snug text-card-foreground sm:text-lg">
-                    {item.title}
-                  </h2>
-                  <p className="mt-3 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                    <FileText className="size-3.5 shrink-0" />
-                    <span className="truncate">{item.doi}</span>
-                  </p>
-                  <div className="mt-4 flex justify-end gap-2 border-t border-border pt-3">
-                    <Button variant="ghost" size="sm" onClick={() => void remove(item.id)}>
-                      Remove
-                    </Button>
-                    <Button asChild variant="feed" size="sm">
-                      <a href={`https://doi.org/${item.doi}`} target="_blank" rel="noreferrer">
-                        View paper
-                        <ExternalLink />
-                      </a>
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ol>
+    <section className="page-width">
+      <header className="page-intro">
+        <h1 className="page-title">Bookmarks</h1>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+          Your private library of saved research papers.
+        </p>
+      </header>
+      {isLoading || (user && library.isPending) ? (
+        <PaperSkeletons label="Loading bookmarks…" />
+      ) : sessionError || (library.isError && !library.data) ? (
+        <div role="alert">
+          <PageStatus
+            icon={CircleAlert}
+            title="Couldn’t load your library"
+            description={
+              sessionError
+                ? "Paperlytic couldn’t check your sign-in status."
+                : "Your saved papers are temporarily unavailable."
+            }
+            action={
+              <Button onClick={sessionError ? retrySession : () => void library.refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        </div>
+      ) : !user ? (
+        <PageStatus
+          icon={LockKeyhole}
+          title="Sign in to see your bookmarks"
+          description="Save papers from the feed and come back to them from any device."
+          action={
+            <Button asChild>
+              <Link to="/profile">Sign in</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {library.isError && (
+            <div className="mb-3">
+              <InlineError
+                action={
+                  <Button variant="ghost" onClick={() => void library.refetch()}>
+                    Retry
+                  </Button>
+                }
+              >
+                Couldn’t refresh. Showing previously loaded bookmarks.
+              </InlineError>
+            </div>
           )}
-        </main>
-        <MobileNav />
-      </div>
-    </div>
+          {library.data?.length ? (
+            <ol aria-label="Bookmarked papers" className="paper-list">
+              {library.data.map((item) => {
+                const article = {
+                  title: item.title,
+                  journal: item.journal,
+                  doi: item.doi,
+                  date: item.published_date,
+                };
+                return (
+                  <li key={item.id}>
+                    <PaperCard
+                      headingLevel={2}
+                      article={article}
+                      action={<BookmarkButton article={article} userId={user.id} saved library />}
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <PageStatus
+              icon={Bookmark}
+              title="Your library is empty"
+              description="Bookmark a paper from the research feed to find it here later."
+              action={
+                <Button asChild>
+                  <Link to="/">Discover papers</Link>
+                </Button>
+              }
+            />
+          )}
+        </>
+      )}
+    </section>
   );
 }

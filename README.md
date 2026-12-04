@@ -1,16 +1,16 @@
 # Paperlytic
 
-> A minimal, hourly-updated index of newly published academic research.
+> An academic research index based on Crossref records.
 
 ## Features
 
 - Server-rendered initial research feed
 - Search by title or journal
-- Show More loading for additional papers
+- Load more for additional papers with bounded feed batches
 - Offset-based infinite fetching through TanStack Query
 - Direct DOI links
-- Subject/category filter chips
-- Redesigned responsive article cards with per-card bookmark actions
+- 22 subject shortcuts for title and journal search
+- Responsive paper rows shared by the feed and bookmark library
 - Four-section navigation: Feed, About, Bookmarks, Profile
 - Mobile bottom navigation
 - Google OAuth sign-in through Supabase Auth with persistent sessions
@@ -52,7 +52,7 @@ The frontend reads Supabase through TanStack Start server functions. Eleven stag
 - Tailwind CSS
 - Radix UI primitives and local UI components
 - `franc` for English-language detection
-- Space Mono and Rubik fonts
+- Locally served Rubik and platform Georgia
 - Supabase Auth for Google OAuth sign-in and session persistence
 
 ### Backend
@@ -175,7 +175,7 @@ Auth UX rules:
 
 - Tapping Profile while logged out navigates to `/profile`, which shows the Paperlytic sign-in screen. Google OAuth starts only when the user clicks "Continue with Google".
 - Tapping an article bookmark icon while logged out navigates to `/profile` without writing anything to the database.
-- `/bookmarks` stays publicly viewable; logged-out visitors see the empty library state.
+- `/bookmarks` stays publicly viewable; logged-out visitors see a sign-in prompt.
 - Logged-in users save, remove, and list only their own bookmarks.
 
 ## Database
@@ -231,9 +231,22 @@ npm run dev
 
 The local development server is provided by Vite.
 
+### Verify the frontend
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test:ssr
+npx playwright-core install chromium
+npm run test:frontend
+```
+
+The frontend QA suite uses synthetic articles and a mocked Supabase account. See the [QA guide](docs/qa/phase-1/README.md) for the fixture boundary and screenshot reproduction. The [design system](DESIGN.md) describes the frontend tokens and interaction patterns.
+
 ## Data Source
 
-Paperlytic's ingestion source is the Crossref API. The Edge Function requests journal articles for each scheduled subject pair, orders them by Crossref creation time, validates and cleans their metadata, and extracts the date portion of `created.date-time`.
+Paperlytic's ingestion source is the Crossref API. The Edge Function requests journal articles for each scheduled subject pair, orders them by Crossref creation time, validates and cleans their metadata, and extracts the date portion of `created.date-time`. That value describes when Crossref created the metadata record and can differ from the paper’s publication date.
 
 Each invocation normalizes DOIs and skips duplicates against the articles primary key on DOI, so existing rows are never updated and reruns converge safely. Runs and per-subject results are recorded in ingestion_runs and ingestion_subject_results. The frontend reads the Supabase `articles` REST resource through server functions.
 
@@ -241,9 +254,9 @@ The feed query orders Supabase records by `date.desc.nullslast,created_at.desc`,
 
 ## Routes
 
-- `/` — live research feed with search, subject chips, and show-more loading
+- `/` — research feed with title and journal search, subject shortcuts, and manual pagination
 - `/about` — how the research feed is built
-- `/bookmarks` — signed-in users see their saved papers; logged-out visitors see the empty library state
+- `/bookmarks` — signed-in users see their saved papers; logged-out visitors see a sign-in prompt
 - `/profile` — signed-in users see account details and sign-out; logged-out visitors see the Paperlytic Google sign-in screen
 - `/guides/google-scholar-alternatives` — research guide
 - `/guides/tracking-new-research` — research guide
@@ -255,7 +268,7 @@ The feed query orders Supabase records by `date.desc.nullslast,created_at.desc`,
 
 ## Project Status
 
-Paperlytic is an actively developed academic research indexing project. The frontend has been redesigned around a mobile-first feed with article cards, subject chips, and four-section navigation, while the production Supabase article pipeline is preserved unchanged: hourly pg_cron batches drive the ingest-crossref Edge Function, and search, recency sorting, infinite loading, and DOI links work as before. Google OAuth is enabled through Supabase Auth with private per-user bookmarks protected by Row Level Security, and Netlify remains the deployment target.
+Paperlytic is an actively developed academic research indexing project. The frontend uses a responsive editorial layout with a subject rail on desktop and a subject picker on smaller screens. The Supabase pipeline schedules Crossref ingestion each hour and the feed orders papers by Crossref metadata record creation dates. Google OAuth and private bookmarks use Supabase Auth and Row Level Security. Netlify remains the deployment target.
 
 ## License
 

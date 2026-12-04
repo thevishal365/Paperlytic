@@ -3,28 +3,37 @@ export function renderErrorPage(): string {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load</title>
+    <title>This page didn’t load · Paperlytic</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
-      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
-      .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-      a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
-      .primary { background: #111; color: #fff; }
-      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      :root {
+        color-scheme: light;
+        --canvas: oklch(0.977 0.006 263);
+        --ink: oklch(0.264 0.044 258);
+        --muted: oklch(0.49 0.043 261);
+        --accent: oklch(0.463 0.168 268);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 1.25rem; background: var(--canvas); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 32rem; margin: 12vh auto 0; padding-top: 1rem; border-top: 3px solid var(--accent); }
+      h1 { margin: 0; font: 400 clamp(2rem, 6vw, 3rem)/1.1 Georgia, serif; }
+      p { color: var(--muted); margin: 1rem 0 1.5rem; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      a, button { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; border-radius: 0.5rem; font: inherit; }
+      button { border: 0; background: var(--accent); color: white; cursor: pointer; }
+      a { color: var(--accent); }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+    <main>
+      <h1>This page didn’t load</h1>
+      <p>Try loading it again, or return to the research feed.</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
+        <button type="button" onclick="location.reload()">Try again</button>
+        <a href="/">Go to feed</a>
       </div>
-    </div>
+    </main>
   </body>
 </html>`;
 }

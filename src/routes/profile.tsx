@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-import { MobileNav } from "@/components/MobileNav";
-import { SiteHeader } from "@/components/SiteHeader";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CircleAlert, LogOut, UserRound } from "lucide-react";
+import { useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { InlineError, PageStatus } from "@/components/PageStatus";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/profile")({
@@ -59,115 +59,129 @@ function GoogleMark() {
 }
 
 function ProfilePage() {
-  const { user, isLoading, signInWithGoogle, signOut } = useAuth();
-  const fullName =
-    getText(user?.user_metadata["full_name"]) ?? getText(user?.user_metadata["name"]);
+  const { user, isLoading, sessionError, retrySession, signInWithGoogle, signOut } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const running = useRef(false);
+  const fullName = getText(user?.user_metadata.full_name) ?? getText(user?.user_metadata.name);
   const email = getText(user?.email);
-  const avatarUrl =
-    getText(user?.user_metadata["avatar_url"]) ?? getText(user?.user_metadata["picture"]);
-  const initial = (fullName ?? email ?? "?").charAt(0).toUpperCase();
-  const emailVerified = Boolean(user?.email_confirmed_at);
-  const provider = getText(user?.app_metadata["provider"]);
-  const providerName = provider
-    ? provider === "google"
-      ? "Google"
-      : provider.charAt(0).toUpperCase() + provider.slice(1)
-    : "Google";
+  const avatarUrl = getText(user?.user_metadata.avatar_url) ?? getText(user?.user_metadata.picture);
+  const initial = (fullName ?? email ?? "P").charAt(0).toUpperCase();
+  const verified = Boolean(user?.email_confirmed_at);
+  const provider = getText(user?.app_metadata.provider) ?? "google";
+  const providerName = provider.charAt(0).toUpperCase() + provider.slice(1);
+
+  async function handleAuth() {
+    if (running.current) return;
+    running.current = true;
+    setAuthError("");
+    setPending(true);
+    try {
+      if (user) await signOut();
+      else await signInWithGoogle("/profile");
+    } catch {
+      setAuthError(
+        user
+          ? "Paperlytic couldn’t confirm sign-out with the service."
+          : "Couldn’t start Google sign-in. Try again.",
+      );
+    } finally {
+      running.current = false;
+      setPending(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-background pb-20 text-foreground sm:pb-0">
-      <div className="mx-auto min-h-screen max-w-3xl bg-card shadow-sm">
-        <SiteHeader />
-        <main className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-6">
-          {isLoading ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">Loading profile…</p>
-          ) : user ? (
-            <div className="flex flex-col items-center">
-              <Avatar className="size-24 border-2 border-background shadow-sm ring-1 ring-border">
-                <AvatarImage
-                  src={avatarUrl}
-                  alt={fullName ? `${fullName}'s profile photo` : "Profile photo"}
-                />
-                <AvatarFallback className="text-2xl font-medium">{initial}</AvatarFallback>
-              </Avatar>
-              {fullName && <h1 className="mt-4 text-center text-2xl font-bold">{fullName}</h1>}
-
-              <section
-                aria-labelledby="account-heading"
-                className="mt-8 w-full rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7"
-              >
-                <div className="text-center">
-                  <p className="font-display text-[0.6875rem] uppercase text-primary">Account</p>
-                  <h2 id="account-heading" className="mt-1 text-lg font-semibold">
-                    Sign-in &amp; identity
-                  </h2>
-                </div>
-
-                <dl className="mt-6">
-                  <div className="flex items-center justify-between gap-4 py-4">
-                    <dt className="shrink-0 text-sm text-muted-foreground">Status</dt>
-                    <dd className="rounded-full bg-accent px-2.5 py-1 font-display text-[0.625rem] font-bold uppercase text-primary">
-                      Signed in
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-t border-border py-4">
-                    <dt className="shrink-0 text-sm text-muted-foreground">Provider</dt>
-                    <dd className="text-right text-sm font-medium">{providerName}</dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-4 border-t border-border py-4">
-                    <dt className="shrink-0 pt-0.5 text-sm text-muted-foreground">Email</dt>
-                    <dd className="flex min-w-0 flex-col items-end gap-1.5 text-right sm:flex-row sm:items-center sm:justify-end">
-                      {email && <span className="break-all text-sm font-medium">{email}</span>}
-                      {emailVerified && (
-                        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 font-display text-[0.5625rem] font-bold uppercase text-secondary-foreground">
-                          Verified
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-t border-border py-4">
-                    <dt className="shrink-0 text-sm text-muted-foreground">Account created</dt>
-                    <dd className="text-right text-sm font-medium">
-                      {formatAccountDate(user.created_at)}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="flex justify-center border-t border-border pt-5">
-                  <Button variant="outline" onClick={() => void signOut()}>
-                    Sign Out
-                  </Button>
-                </div>
-              </section>
+    <section className="page-width profile-width">
+      <header className="page-intro">
+        <h1 className="page-title">Profile</h1>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+          {user
+            ? "Manage your Paperlytic account."
+            : "Sign in to save papers and access your library across devices."}
+        </p>
+      </header>
+      {isLoading ? (
+        <div role="status" className="rounded-lg border bg-card p-6 text-muted-foreground">
+          Checking your sign-in status…
+        </div>
+      ) : sessionError ? (
+        <div role="alert">
+          <PageStatus
+            icon={CircleAlert}
+            title="Couldn’t check your sign-in status"
+            description="Try connecting to your account again."
+            action={<Button onClick={retrySession}>Try again</Button>}
+          />
+        </div>
+      ) : user ? (
+        <section aria-labelledby="account-details" className="account-panel">
+          <div className="flex items-center gap-4">
+            <Avatar className="size-14">
+              <AvatarImage src={avatarUrl} alt="" />
+              <AvatarFallback aria-hidden="true" className="bg-accent text-xl text-primary">
+                {initial}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <h2 id="account-details" className="section-title wrap-anywhere">
+                {fullName || "Your account"}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">Signed in</p>
             </div>
-          ) : (
-            <section
-              aria-labelledby="account-heading"
-              className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col items-center justify-center px-4 py-16 text-center sm:py-24"
-            >
-              <h1
-                id="account-heading"
-                className="font-display text-2xl font-bold leading-none sm:text-3xl"
-              >
-                Paperlytic
-              </h1>
-              <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                Sign in to save papers and sync your library.
-              </p>
-              <Button
-                variant="outline"
-                size="lg"
-                className="mt-8 h-12 w-full max-w-sm rounded-full px-8 text-sm font-medium"
-                onClick={() => void signInWithGoogle("/profile")}
-              >
-                <GoogleMark />
-                Continue with Google
-              </Button>
-            </section>
+          </div>
+          <dl className="account-details">
+            <div>
+              <dt>Email</dt>
+              <dd>
+                {email || "Unavailable"}{" "}
+                {verified && <span className="account-badge">Verified</span>}
+              </dd>
+            </div>
+            <div>
+              <dt>Sign-in provider</dt>
+              <dd>{providerName}</dd>
+            </div>
+            <div>
+              <dt>Account created</dt>
+              <dd>{formatAccountDate(user.created_at)}</dd>
+            </div>
+          </dl>
+          {authError && (
+            <div className="mt-4">
+              <InlineError>{authError}</InlineError>
+            </div>
           )}
-        </main>
-        <MobileNav />
-      </div>
-    </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button asChild>
+              <Link to="/bookmarks">View bookmarks</Link>
+            </Button>
+            <Button variant="outline" disabled={pending} onClick={() => void handleAuth()}>
+              <LogOut aria-hidden="true" /> {pending ? "Signing out…" : "Sign out"}
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <section className="account-panel" aria-labelledby="sign-in">
+          <UserRound className="mb-4 size-6 text-primary" aria-hidden="true" />
+          <h2 id="sign-in" className="section-title">
+            Sign in to Paperlytic
+          </h2>
+          {authError && (
+            <div className="mt-4">
+              <InlineError>{authError}</InlineError>
+            </div>
+          )}
+          <Button
+            variant="outline"
+            className="mt-5"
+            disabled={pending}
+            onClick={() => void handleAuth()}
+          >
+            <GoogleMark /> {pending ? "Opening Google…" : "Continue with Google"}
+          </Button>
+        </section>
+      )}
+    </section>
   );
 }

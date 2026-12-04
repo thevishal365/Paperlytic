@@ -15,6 +15,7 @@ export const BASE_FEED_KEY = ["articles", ""] as const;
 
 /** Keep the persisted/in-memory page count bounded. */
 export const MAX_PAGES = 5;
+export const BATCH_SIZE = PAGE_SIZE * MAX_PAGES;
 
 export type Article = {
   date?: string | null;
@@ -29,37 +30,50 @@ export type ArticlePage = {
 };
 
 export function formatDate(value?: string | null) {
-  if (!value) return "Undated";
+  if (!value) return null;
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const d = dateOnly
-    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-    : new Date(value);
-  if (Number.isNaN(d.getTime())) return "Undated";
+  const d = dateOnly ? new Date(`${value}T00:00:00Z`) : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
   if (
     dateOnly &&
-    (d.getFullYear() !== Number(dateOnly[1]) ||
-      d.getMonth() !== Number(dateOnly[2]) - 1 ||
-      d.getDate() !== Number(dateOnly[3]))
+    (d.getUTCFullYear() !== Number(dateOnly[1]) ||
+      d.getUTCMonth() !== Number(dateOnly[2]) - 1 ||
+      d.getUTCDate() !== Number(dateOnly[3]))
   ) {
-    return "Undated";
+    return null;
   }
-  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
-  return `${String(d.getDate()).padStart(2, "0")} ${month} ${d.getFullYear()}`;
+  const month = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ][d.getUTCMonth()];
+  return `${String(d.getUTCDate()).padStart(2, "0")} ${month} ${d.getUTCFullYear()}`;
 }
 
-export function articlesInfiniteQueryOptions(search: string) {
+export function articlesInfiniteQueryOptions(search: string, start = 0) {
   const term = search.trim();
+  const queryKey =
+    start === 0 ? (["articles", term] as const) : (["articles", term, start] as const);
   return infiniteQueryOptions({
-    queryKey: ["articles", term] as const,
-    queryFn: ({ pageParam }) => fetchArticlesPage({ data: { offset: pageParam, search: term } }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.hasMore ? lastPageParam + PAGE_SIZE : undefined,
+    queryKey,
+    queryFn: ({ pageParam, signal }) =>
+      fetchArticlesPage({ data: { offset: pageParam, search: term }, signal }),
+    initialPageParam: start,
+    getNextPageParam: (lastPage, _pages, offset) =>
+      lastPage.hasMore && offset + PAGE_SIZE < start + BATCH_SIZE ? offset + PAGE_SIZE : undefined,
     maxPages: MAX_PAGES,
-    // Stale-while-revalidate: cached pages render instantly, a refresh runs
-    // in the background once the data is older than a minute.
     staleTime: 60_000,
-    gcTime: 24 * 60 * 60_000,
-    retry: 2,
+    // Server query clients are request-local and need no browser cache timer.
+    gcTime: import.meta.env.SSR ? Infinity : start !== 0 ? 0 : term ? 5 * 60_000 : 24 * 60 * 60_000,
+    retry: 1,
   });
 }
