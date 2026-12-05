@@ -77,6 +77,7 @@ export const savedPaper = {
 
 export async function startFixtures() {
   const state = {
+    papers,
     requests: [],
     bookmarks: [{ ...savedPaper }],
     failFeed: false,
@@ -111,12 +112,12 @@ export async function startFixtures() {
       }
       if (term === "slow fixture") await new Promise((resolve) => setTimeout(resolve, 1100));
       const matches = term
-        ? papers.filter((paper) =>
+        ? state.papers.filter((paper) =>
             [paper.title, paper.journal].some((value) =>
               value?.toLowerCase().includes(term.toLowerCase()),
             ),
           )
-        : papers;
+        : state.papers;
       return send(200, matches.slice(offset, offset + limit));
     }
 

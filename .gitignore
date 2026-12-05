@@ -41,5 +41,9 @@ dist-ssr
 
 supabase/.temp/
 
-# Mocked browser QA working files
+# Local test output
 .qa-output/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

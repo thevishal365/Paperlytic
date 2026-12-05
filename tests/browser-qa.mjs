@@ -13,10 +13,11 @@ const mock = "http://127.0.0.1:4176";
 const engine = process.env.PAPERLYTIC_QA_BROWSER ?? "chromium";
 const baseline = process.argv.includes("--baseline");
 const smokeOnly = process.argv.includes("--smoke");
-const screenshots = process.argv.includes("--screenshots") || baseline;
+const readme = process.argv.includes("--readme");
+const screenshots = process.argv.includes("--screenshots") || baseline || readme;
 const output = resolve(
   process.env.PAPERLYTIC_QA_OUTPUT ?? ".qa-output/captures",
-  baseline ? "before" : "after",
+  readme ? "readme" : baseline ? "before" : "after",
 );
 const fixtures = await startFixtures();
 const server = spawn(
@@ -65,9 +66,9 @@ async function waitForServer() {
   throw new Error(`Mocked Vite server failed to start\n${serverLog}`);
 }
 
-async function open(width = 1440, signedIn = false, path = "/") {
+async function open(width = 1440, signedIn = false, path = "/", height = width < 600 ? 844 : 960) {
   const context = await browser.newContext({
-    viewport: { width, height: width < 600 ? 844 : 960 },
+    viewport: { width, height },
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
@@ -111,6 +112,60 @@ async function shot(page, name) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.screenshot({ path: resolve(output, `${name}.png`), animations: "disabled" });
+}
+
+async function captureReadme() {
+  fixtures.state.papers = [
+    ...papers.slice(0, 9),
+    {
+      title: "How rainfall changes the timing of river flooding in the southern United States",
+      journal: "Hydrology and Watershed Research",
+      doi: "10.5555/paperlytic.synthetic.rivers",
+    },
+    {
+      title: "Long-term patterns in rainfall across river basins in the western United States",
+      journal: "Journal of Regional Climate Studies",
+      doi: "10.5555/paperlytic.synthetic.basins",
+    },
+  ].map((paper, index) => ({ ...paper, date: `2026-10-${24 - index}` }));
+
+  const desktop = await open(1440, false, "/", 1000);
+  const results = desktop.getByRole("list", { name: "Research papers" });
+  await results.getByRole("heading", { name: papers[0].title, exact: true }).waitFor();
+  await shot(desktop, "research-feed");
+  await desktop.getByRole("searchbox", { name: "Search by title or journal" }).fill("rainfall");
+  await desktop.getByRole("heading", { name: "Results for “rainfall”" }).waitFor();
+  await results.getByRole("heading", { name: papers[3].title, exact: true }).waitFor();
+  assert.ok((await results.getByRole("heading").count()) >= 3);
+  await shot(desktop, "research-search");
+  await desktop.context().close();
+
+  fixtures.state.bookmarks = [0, 1, 2, 3].map((index) => {
+    const paper = fixtures.state.papers[index];
+    return {
+      ...savedPaper,
+      id: `bookmark-demo-${index + 1}`,
+      doi: paper.doi,
+      title: paper.title,
+      journal: paper.journal,
+      published_date: paper.date,
+    };
+  });
+  const library = await open(1440, true, "/bookmarks", 1000);
+  const saved = library.getByRole("list", { name: "Bookmarked papers" });
+  await saved.getByRole("heading", { name: papers[0].title, exact: true }).waitFor();
+  assert.equal(await saved.getByRole("button", { name: /^Remove bookmark:/ }).count(), 4);
+  await shot(library, "research-library");
+  await library.context().close();
+
+  const mobile = await open(390);
+  await mobile.getByRole("heading", { name: papers[0].title, exact: true }).waitFor();
+  await shot(mobile, "mobile-feed");
+  await mobile.context().close();
+
+  assert.deepEqual(unexpectedRequests, [], "Unexpected non-local requests in README captures");
+  assert.deepEqual(hydrationErrors, [], "Hydration warnings in README captures");
+  assert.deepEqual(pageErrors, [], "Browser errors in README captures");
 }
 
 async function captureBaseline() {
@@ -184,9 +239,12 @@ try {
     executablePath: process.env.PAPERLYTIC_QA_EXECUTABLE,
   });
   if (screenshots) await mkdir(output, { recursive: true });
-  if (baseline) await captureBaseline();
+  if (readme) await captureReadme();
+  else if (baseline) await captureBaseline();
   else await verifyRedesign();
-  console.log(`${engine}: ${baseline ? "baseline captures recorded" : "browser checks passed"}`);
+  console.log(
+    `${engine}: ${readme ? "README captures recorded" : baseline ? "baseline captures recorded" : "browser checks passed"}`,
+  );
 } catch (error) {
   console.error(serverLog.slice(-3200));
   throw error;

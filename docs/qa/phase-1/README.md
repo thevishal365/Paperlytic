@@ -16,6 +16,14 @@ The runner starts Vite on `127.0.0.1:4175` and the fixture server on `127.0.0.1:
 
 Baseline captures use the source from `4d7c290`. To reproduce them, extract `git archive 4d7c290` into a directory under `.qa-output`, set `PAPERLYTIC_QA_BASELINE_DIR` to that directory's absolute path, and run `node tests/browser-qa.mjs --baseline`. Both revisions use the same fixture file. The baseline runner asserts the original search and subject conflict so that capture can serve as a regression comparison.
 
+## README product screenshots
+
+```bash
+npm run test:frontend -- --readme
+```
+
+The capture mode creates four PNGs in `.qa-output/captures/readme`. It opens the actual feed, enters a rainfall query, opens the mock account's bookmark library, and renders the mobile feed in a separate context. Published copies live in [the product screenshot directory](../../assets/screenshots/). The captures below document Phase 1 engineering and regression evidence.
+
 ## Representative captures
 
 | Journey                   | Before                                                                                                        | After                                                                                       |

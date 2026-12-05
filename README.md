@@ -1,275 +1,153 @@
+<img src="public/favicon.svg" alt="" width="48" height="48">
+
 # Paperlytic
 
-> An academic research index based on Crossref records.
+Discover academic papers, search titles and journals, and save useful finds to a private research library.
 
-## Features
+**[Open Paperlytic](https://paperlytic.netlify.app/)** · [Project documentation](docs/README.md)
 
-- Server-rendered initial research feed
-- Search by title or journal
-- Load more for additional papers with bounded feed batches
-- Offset-based infinite fetching through TanStack Query
-- Direct DOI links
-- 22 subject shortcuts for title and journal search
-- Responsive paper rows shared by the feed and bookmark library
-- Four-section navigation: Feed, About, Bookmarks, Profile
-- Mobile bottom navigation
-- Google OAuth sign-in through Supabase Auth with persistent sessions
-- Private per-user bookmarks isolated by PostgreSQL Row Level Security
-- `/bookmarks` and `/profile` pages
-- Frontend title and English-language filtering
-- DOI duplicate filtering during ingestion
-- Persisted default-feed query cache
-- About page and research guides
+![React 19](https://img.shields.io/badge/React-19-2563eb)
+![TanStack Start](https://img.shields.io/badge/TanStack-Start-2563eb)
+![Supabase](https://img.shields.io/badge/Database-Supabase-15803d)
 
-## How It Works
+![Paperlytic desktop research feed with subject shortcuts, title and journal search, and paper rows](docs/assets/screenshots/research-feed.png)
 
-```text
-Crossref API
-     ↓
-Supabase Edge Function ingestion (ingest-crossref)
-     ↓
-Normalization, validation, and duplicate filtering
-     ↓
-Supabase articles table
-     ↓
-TanStack Start server function
-     ↓
-Paperlytic frontend
+_Product screenshots show the running application with synthetic demonstration records._
+
+## Overview
+
+Paperlytic gives researchers, students, and curious readers a place to scan recent Crossref records. Browse the feed, search scholarly metadata, or open a DOI to continue at the publisher. Sign in with Google to build a personal library of bookmarks.
+
+## Key features
+
+- Browse an SSR research feed with bounded query caching and manual pagination.
+- Search paper titles and journal names. The 22 subject shortcuts run the same text search.
+- Use a desktop subject rail or a compact mobile picker in the responsive editorial interface.
+- Open original publisher destinations through available DOI links.
+- Save papers to a private research library with Google sign-in.
+- Read guides on following new research and comparing scholarly search tools.
+
+## Product screenshots
+
+| Search and subject discovery                                                                                        | Personal research library                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ![Desktop results for rainfall with the subject shortcut rail in view](docs/assets/screenshots/research-search.png) | ![Four saved demonstration papers on the signed-in Bookmarks page](docs/assets/screenshots/research-library.png) |
+
+**Mobile research feed**
+
+<img src="docs/assets/screenshots/mobile-feed.png" alt="Mobile feed with search, a subject picker, paper rows, and bottom navigation" width="310">
+
+## How Paperlytic works
+
+Eleven staggered jobs are scheduled each hour to fetch Crossref metadata in small subject batches. A Supabase Edge Function acquires a database lease, retrieves and validates records, and inserts new DOIs using conflict handling in PostgreSQL. The feed uses the date Crossref created the metadata record. Ingestion outcomes are tracked separately from the schedule. [Ingestion and configuration details](docs/operations.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Schedule["Supabase cron"] --> Ingest["Ingestion Edge Function"]
+    Ingest -->|Fetches metadata| Crossref["Crossref REST API"]
+    Ingest -->|Validated DOI records| Articles["PostgreSQL articles"]
+    Web["React app served by Netlify"] --> Feed["TanStack Start SSR and server functions"]
+    Feed -->|Public metadata reads| Articles
+    Web -->|Google sign-in| Auth["Supabase Auth"]
+    Web -->|Authenticated reads and writes| Library["PostgreSQL bookmarks with RLS"]
 ```
 
-The frontend reads Supabase through TanStack Start server functions. Eleven staggered pg_cron jobs invoke the ingest-crossref Edge Function every hour with explicit two-subject batches; the function fetches Crossref records, validates them, and upserts them into Supabase, using the articles primary key on DOI for deduplication. Authenticated bookmark reads and writes go directly to the Supabase `bookmarks` table from the browser client, scoped to the signed-in user by Row Level Security.
+[Application structure and data boundaries](docs/architecture.md)
 
-## Tech Stack
+## Technology stack
 
-### Frontend
+| Area                | Tools                                                                |
+| ------------------- | -------------------------------------------------------------------- |
+| Frontend            | React, TypeScript, Tailwind CSS, Radix UI, Lucide                    |
+| Framework and build | TanStack Start, TanStack Router, Vite                                |
+| Data                | TanStack Query, Supabase PostgreSQL                                  |
+| Ingestion           | Crossref REST API, Supabase Edge Functions, pg_cron, pg_net          |
+| Authentication      | Supabase Auth with Google OAuth                                      |
+| Hosting             | Netlify                                                              |
+| Testing             | Playwright, axe-core, Deno unit tests, mocked Netlify SSR smoke test |
 
-- React 19
-- TypeScript
-- Vite
-- TanStack Start
-- TanStack Router
-- TanStack Query
-- Tailwind CSS
-- Radix UI primitives and local UI components
-- `franc` for English-language detection
-- Locally served Rubik and platform Georgia
-- Supabase Auth for Google OAuth sign-in and session persistence
-
-### Backend
-
-- Supabase Edge Functions
-- Crossref REST API
-- Supabase REST API
-- Supabase Postgres
-- pg_cron
-- pg_net
-- Supabase Vault
-- Netlify
-
-## Project Structure
+## Project structure
 
 ```text
-Paperlytic/
-├── backend/
-│   ├── Code.js
-│   ├── Config.js
-│   ├── CrossrefService.js
-│   ├── SheetRepository.js
-│   ├── SupabaseService.js
-│   ├── Utils.js
-│   ├── WebApp.js
-│   ├── .clasp.json
-│   └── appsscript.json
-│
-├── supabase/
-│   ├── functions/
-│   │   └── ingest-crossref/
-│   │       ├── index.ts
-│   │       ├── config.ts
-│   │       ├── crossref.ts
-│   │       ├── normalize.ts
-│   │       ├── lease.ts
-│   │       └── subjects.ts
-│   ├── migrations/
-│   └── scheduler/
-│       └── ingest-crossref-cron.sql
-│
-├── public/
-│   ├── apple-touch-icon.png
-│   ├── favicon-16x16.png
-│   ├── favicon-32x32.png
-│   ├── favicon.ico
-│   └── robots.txt
-├── src/
-│   ├── components/
-│   │   ├── SiteHeader.tsx
-│   │   ├── MobileNav.tsx
-│   │   ├── BookmarkButton.tsx
-│   │   └── ui/
-│   ├── hooks/
-│   │   └── use-auth.tsx
-│   ├── integrations/
-│   │   └── supabase/
-│   │       ├── client.ts
-│   │       └── types.ts
-│   ├── lib/
-│   │   ├── articles.functions.ts
-│   │   ├── articles.server.ts
-│   │   ├── articles.ts
-│   │   ├── error-capture.ts
-│   │   ├── error-page.ts
-│   │   └── utils.ts
-│   └── routes/
-│       ├── __root.tsx
-│       ├── index.tsx
-│       ├── about.tsx
-│       ├── bookmarks.tsx
-│       ├── profile.tsx
-│       ├── guides/
-│       ├── README.md
-│       └── sitemap[.]xml.ts
-│
-├── package.json
-├── package-lock.json
-├── vite.config.ts
-├── tsconfig.json
-├── netlify.toml
-└── README.md
+src/              TanStack routes, components, styles, and server entry
+  routes/         Research feed, bookmarks, profile, guides, and sitemap
+  components/     Application UI and shared primitives
+  integrations/   Supabase browser client and database types
+  lib/            Article server functions and feed utilities
+supabase/         Ingestion function, follow-up migrations, and scheduler reference
+backend/          Legacy Google Apps Script source
+public/           Brand assets and crawler configuration
+tests/            Browser fixtures, regression checks, and SSR verification
+docs/             Maintainer guides, product screenshots, and engineering records
+netlify.toml      Netlify build command and publish directory
 ```
 
-## Backend
+## Local development
 
-The backend handles Crossref ingestion and stores clean records in the database. Ingestion is Supabase-native: eleven staggered pg_cron jobs invoke the ingest-crossref Edge Function every hour (minutes 00, 03, 06, 09, 12, 15, 18, 21, 24, 27, 30 UTC), each with an explicit pair of subjects. A database-backed lease allows only one invocation to write at a time, and every run is logged to ingestion_runs and ingestion_subject_results. The `backend/` Google Apps Script files are retained in the repository for compatibility and history but are not part of the current frontend data pipeline.
-
-### Main Services
-
-- `index.ts`
-  Entry point for the Edge Function. Authenticates scheduler requests, acquires the ingestion lease, processes one subject batch sequentially with per-subject error isolation, upserts articles, and records run metrics.
-
-- `crossref.ts`
-  Fetches recent journal articles from Crossref, retries requests, and validates response structure.
-
-- `normalize.ts`
-  Normalizes DOIs, cleans title markup and entities, checks language and page rules, and extracts the created date.
-
-- `lease.ts`
-  Provides atomic single-flight lease acquisition and release over the ingestion_lease table.
-
-- `subjects.ts`
-  Resolves the subject batch for one invocation from the request body.
-
-- `config.ts`
-  Holds ingestion constants and reads Edge Function configuration.
-
-- `ingest-crossref-cron.sql`
-  Defines the eleven staggered hourly pg_cron jobs that call the Edge Function through pg_net with the Vault-stored secret.
-
-- `migrations/`
-  Creates the ingestion_runs, ingestion_subject_results, and ingestion_lease tables used for logging and single-flight protection, plus the per-user `bookmarks` table used by the frontend.
-
-## Authentication
-
-Sign-in uses Supabase Auth with the Google OAuth provider. The browser client (`src/integrations/supabase/client.ts`) persists the session and refreshes tokens automatically, and `src/hooks/use-auth.tsx` exposes the signed-in user, loading state, Google sign-in, and sign-out to the UI.
-
-Auth UX rules:
-
-- Tapping Profile while logged out navigates to `/profile`, which shows the Paperlytic sign-in screen. Google OAuth starts only when the user clicks "Continue with Google".
-- Tapping an article bookmark icon while logged out navigates to `/profile` without writing anything to the database.
-- `/bookmarks` stays publicly viewable; logged-out visitors see a sign-in prompt.
-- Logged-in users save, remove, and list only their own bookmarks.
-
-## Database
-
-Besides the ingestion tables, the frontend uses `public.bookmarks`:
-
-- `user_id`
-- `doi`
-- `title`
-- `journal`
-- `published_date`
-- `created_at`
-- Unique constraint on `(user_id, doi)`
-- Row Level Security enabled, with policies so authenticated users can read, insert, update, and delete only rows where `user_id` matches their own auth user id
-
-The table is created by `supabase/migrations/20261006000000_bookmarks.sql`, which is additive and must be applied to the production Supabase project that already hosts the `articles` table.
-
-## Configuration
-
-The backend uses Supabase Edge Function secrets for configuration.
-
-Custom secrets (set via `supabase secrets set`):
-
-```text
-CROSSREF_MAILTO
-INGEST_CRON_SECRET
-```
-
-SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically by the Supabase platform and are not set manually. The hourly scheduler reads the same ingest secret from Supabase Vault at fire time, so the secret never appears in cron commands or source code.
-
-Do not store secret values directly in the source code.
-
-The frontend auth/bookmark client optionally reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (names only, never values) and otherwise falls back to the built-in production article API constants in `src/lib/articles.ts`. Google OAuth also requires the Google provider to be enabled and the production redirect URLs to be configured in the Supabase Auth dashboard; no OAuth client secrets belong in this repository.
-
-## Development
-
-### Requirements
-
-- Node.js
-- npm
-
-### Install Dependencies
+Use Node.js 22 LTS (22.13 or later) with npm.
 
 ```bash
+git clone https://github.com/thevishal365/Paperlytic.git
+cd Paperlytic
 npm ci
-```
-
-### Start the Development Server
-
-```bash
 npm run dev
 ```
 
-The local development server is provided by Vite.
-
-### Verify the frontend
+Open the URL printed by Vite. The default development environment can use real services. For isolated work with synthetic records, use the [fixture-based QA runner](docs/qa/phase-1/README.md).
 
 ```bash
-npm run lint
+npm run build
+npm run preview
+```
+
+`preview` serves the compiled app locally. Use `npm run test:ssr` after a build to check the generated Netlify handler with fixtures.
+
+## Configuration
+
+| Browser variable                | Purpose                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Optional Supabase URL for browser authentication and bookmarks |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Optional public key for the browser client                     |
+
+Set both variables together in `.env.local` when using a different Supabase Auth and bookmarks project. The public article server functions use their existing endpoint. Supabase Edge Function settings, Vault credentials, and Google provider settings belong to the backend environment. [Configuration reference](docs/operations.md)
+
+## Testing
+
+```bash
 npm run typecheck
+npm run lint
 npm run build
 npm run test:ssr
 npx playwright-core install chromium
 npm run test:frontend
 ```
 
-The frontend QA suite uses synthetic articles and a mocked Supabase account. See the [QA guide](docs/qa/phase-1/README.md) for the fixture boundary and screenshot reproduction. The [design system](DESIGN.md) describes the frontend tokens and interaction patterns.
+The browser tests use local fixtures for articles, authentication, and bookmark operations. They cover search, subject selection, pagination, account state, responsive navigation, and automated accessibility checks. [Browser QA and screenshots](docs/qa/phase-1/README.md)
 
-## Data Source
+Run the ingestion unit tests with Deno. These tests exercise subject resolution and lease logic.
 
-Paperlytic's ingestion source is the Crossref API. The Edge Function requests journal articles for each scheduled subject pair, orders them by Crossref creation time, validates and cleans their metadata, and extracts the date portion of `created.date-time`. That value describes when Crossref created the metadata record and can differ from the paper’s publication date.
+```bash
+deno test supabase/functions/ingest-crossref/lease_test.ts supabase/functions/ingest-crossref/subjects_test.ts
+```
 
-Each invocation normalizes DOIs and skips duplicates against the articles primary key on DOI, so existing rows are never updated and reruns converge safely. Runs and per-subject results are recorded in ingestion_runs and ingestion_subject_results. The frontend reads the Supabase `articles` REST resource through server functions.
+## Deployment
 
-The feed query orders Supabase records by `date.desc.nullslast,created_at.desc`, fetches up to 30 rows with an offset, and applies title/journal search filters when a search term is present. Frontend filtering removes missing-title, all-uppercase, and non-English titles.
+Netlify is connected to GitHub `main`. It publishes Vite's client output and runs the generated TanStack Start server entry for SSR. Supabase hosts the database, Google OAuth integration, and research ingestion jobs. [Deployment and operations](docs/operations.md)
 
-## Routes
+## Privacy and limitations
 
-- `/` — research feed with title and journal search, subject shortcuts, and manual pagination
-- `/about` — how the research feed is built
-- `/bookmarks` — signed-in users see their saved papers; logged-out visitors see a sign-in prompt
-- `/profile` — signed-in users see account details and sign-out; logged-out visitors see the Paperlytic Google sign-in screen
-- `/guides/google-scholar-alternatives` — research guide
-- `/guides/tracking-new-research` — research guide
-- `/sitemap.xml` — generated sitemap for the public pages
+- Research metadata is public. Supabase Row Level Security restricts bookmark reads and writes to their account owner.
+- The browser keeps a bounded copy of the public default feed. Private library data stays in memory during the session.
+- Metadata completeness depends on Crossref. Record creation and publication dates can differ.
+- Subject shortcuts look for terms in titles and journals. Full-text access depends on the publisher and the reader's access rights.
+- Production OAuth and bookmark interactions require separate live-account verification.
 
-## Live Application
+## Roadmap
 
-[paperlytic.netlify.app](https://paperlytic.netlify.app)
+Future work includes better search matching, verified subject classifications, richer bibliographic metadata, and library organization.
 
-## Project Status
+## License and attribution
 
-Paperlytic is an actively developed academic research indexing project. The frontend uses a responsive editorial layout with a subject rail on desktop and a subject picker on smaller screens. The Supabase pipeline schedules Crossref ingestion each hour and the feed orders papers by Crossref metadata record creation dates. Google OAuth and private bookmarks use Supabase Auth and Row Level Security. Netlify remains the deployment target.
-
-## License
-
-No license is specified in the repository.
+The repository currently has no license file. Paperlytic uses scholarly metadata from Crossref and links to publisher pages through DOIs. [Crossref](https://www.crossref.org/)
