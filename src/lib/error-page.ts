@@ -5,6 +5,8 @@ export function renderErrorPage(): string {
     <meta charset="utf-8" />
     <title>This page didn’t load · Paperlytic</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <style>
       :root {
         color-scheme: light;

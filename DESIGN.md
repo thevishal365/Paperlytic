@@ -24,6 +24,12 @@ Use a 4px spacing base, with 12–24px row and control spacing and 32–48px sec
 
 The application canvas is capped at 1200px. Editorial prose uses a 72ch reading column. At 1024px and above, the discovery page uses a 224px subject rail, 40px gutter and flexible research column. Below 1024px, subjects open in a dialog. Below 768px, four primary destinations move into a safe-area-aware bottom bar and content gets clearance for that bar. At narrow widths, row actions flow below the metadata.
 
+### Brand identity
+
+The approved mark is a white (`#FFFFFF`) P monogram on primary blue (`#324DB5`). The header pairs the 34 × 34 px mark with the Paperlytic wordmark in Rubik 600 and foreground ink (`#17253A`). The header, README, and browser use the same vector master. [Approved SVG](public/favicon.svg)
+
+The raster variants use the same mark. Browser fallbacks are 16 × 16 and 32 × 32 PNGs and a multi-resolution ICO with 16, 32, and 48 px frames. The 180 × 180 Apple touch icon also supplies the logo in structured data. [Apple touch icon](public/apple-touch-icon.png)
+
 ## Patterns
 
 - **Navigation.** Exact-route `aria-current` and a visible selected treatment. A skip link targets the shared main landmark. Guides are linked from About.

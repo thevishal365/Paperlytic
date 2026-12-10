@@ -78,7 +78,7 @@ src/              TanStack routes, components, styles, and server entry
   lib/            Article server functions and feed utilities
 supabase/         Ingestion function, follow-up migrations, and scheduler reference
 backend/          Legacy Google Apps Script source
-public/           Brand assets and crawler configuration
+public/           Paperlytic logo, favicon variants, and crawler configuration
 tests/            Browser fixtures, regression checks, and SSR verification
 docs/             Maintainer guides, product screenshots, and engineering records
 netlify.toml      Netlify build command and publish directory
