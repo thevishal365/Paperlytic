@@ -16,8 +16,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="app-footer">
         <div className="app-container flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-          <span>Paperlytic</span>
-          <p>
+          <span>© 2026 Paperlytic</span>
+          <p className="ms-auto">
             Created by{" "}
             <a
               className="editorial-link"
@@ -26,7 +26,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
               rel="noreferrer"
             >
               Vishal
-            </a>
+            </a>{" "}
+            with LLMs
           </p>
         </div>
       </footer>

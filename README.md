@@ -149,4 +149,6 @@ Future work includes better search matching, verified subject classifications, r
 
 ## License and attribution
 
+© 2026 Paperlytic. Created by [Vishal](https://x.com/thevishal365) with LLMs.
+
 The repository currently has no license file. Paperlytic uses scholarly metadata from Crossref and links to publisher pages through DOIs. [Crossref](https://www.crossref.org/)
