@@ -1,4 +1,4 @@
-# <img src="public/favicon.svg" alt="Paperlytic logo" width="32" height="32"> Paperlytic
+# Paperlytic
 
 Paperlytic is a research index for exploring Crossref records, searching paper titles and journals, and saving papers to a private library with Google sign-in. Full-text access depends on the publisher and your access rights.
 
