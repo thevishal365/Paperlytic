@@ -8,6 +8,14 @@ The hourly Supabase schedule invokes the `ingest-crossref` Edge Function. It ret
 
 The default feed loader server-renders the first page. TanStack Start server functions read the public article endpoint. The feed orders rows by Crossref record creation date and applies title and journal matching with offset pagination. The server removes titles that fail the frontend visibility checks before returning each page. TanStack Query manages a bounded cache and persists the unfiltered first batch in browser storage. The search and subject controls use the same lookup.
 
+## Monthly boundaries
+
+The shared calendar module uses Asia/Kolkata. Ingestion parses the Crossref registration instant, rejects invalid, future and previous-month records, then stores its IST day. The feed applies an inclusive month-start through today filter before pagination. A database trigger checks writes again at insertion. Bookmark queries use an inclusive IST start and exclusive next start on the save timestamp.
+
+The default feed, searches, pagination and per-user bookmark queries include the month in their keys. The persisted default feed also carries a month-specific cache version. An open tab checks the next boundary with a capped timer and rechecks on focus, visibility and page restoration. On rollover it removes expired queries and storage, remounts the content below the auth provider and ignores old SSR seeds. A network failure can leave the new month empty. The app never needs to sign out to expire papers.
+
+[Retention operations](operations.md#monthly-retention) covers the separate cleanup job. The frontend relies on an accurate device clock for offline expiry. Server and database clocks enforce their own bounds.
+
 ## Authentication and bookmarks
 
 The Supabase browser client handles Google OAuth and account sessions. Bookmark queries use the signed-in user ID and share in-memory results between the feed and library. Inserts and removals go through Supabase, where Row Level Security enforces ownership. The feed cache only persists public article queries. DOI links resolve to external publisher destinations.
@@ -28,15 +36,13 @@ The Supabase browser client handles Google OAuth and account sessions. Bookmark 
 
 ## Routes
 
-| File under `src/routes/`                 | URL                                   |
-| ---------------------------------------- | ------------------------------------- |
-| `index.tsx`                              | `/`                                   |
-| `about.tsx`                              | `/about`                              |
-| `bookmarks.tsx`                          | `/bookmarks`                          |
-| `profile.tsx`                            | `/profile`                            |
-| `guides/google-scholar-alternatives.tsx` | `/guides/google-scholar-alternatives` |
-| `guides/tracking-new-research.tsx`       | `/guides/tracking-new-research`       |
-| `sitemap[.]xml.ts`                       | `/sitemap.xml`                        |
+| File under `src/routes/` | URL            |
+| ------------------------ | -------------- |
+| `index.tsx`              | `/`            |
+| `about.tsx`              | `/about`       |
+| `bookmarks.tsx`          | `/bookmarks`   |
+| `profile.tsx`            | `/profile`     |
+| `sitemap[.]xml.ts`       | `/sitemap.xml` |
 
 `src/routes/__root.tsx` provides the shared shell, route outlet, and client providers. TanStack Router regenerates `src/routeTree.gen.ts` through Vite. Make route changes in `src/routes/` and let the tooling update the generated file.
 

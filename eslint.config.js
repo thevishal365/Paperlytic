@@ -38,6 +38,4 @@ export default tseslint.config(
   },
   eslintPluginPrettier,
   { rules: { "prettier/prettier": ["error", { endOfLine: "auto" }] } },
-  // Retain the archived Apps Script sources in their original formatting.
-  { files: ["backend/**/*.js"], rules: { "prettier/prettier": "off" } },
 );

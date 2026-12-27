@@ -1,14 +1,16 @@
 # Paperlytic documentation
 
+See [monthly retention](operations.md#monthly-retention) for the read-only audit, approval gates, scheduler, rollback, and local tests.
+
 The [project README](../README.md) covers the product, screenshots, and local setup.
 
-| Active reference                              | Contents                                                                                |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [Architecture](architecture.md)               | Application entry points, routes, data boundaries, and generated files                  |
-| [Configuration and operations](operations.md) | Environment variables, ingestion, deployment, and the legacy Apps Script implementation |
-| [Design system](../DESIGN.md)                 | Tokens, type, layout, and interaction patterns                                          |
-| [Browser QA](qa/phase-1/README.md)            | Fixture isolation, regression coverage, and screenshot reproduction                     |
-| [Changelog](../CHANGELOG.md)                  | Development milestones and unreleased changes                                           |
+| Active reference                              | Contents                                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| [Architecture](architecture.md)               | Application entry points, routes, data boundaries, and generated files |
+| [Configuration and operations](operations.md) | Environment variables, Supabase ingestion, and Netlify deployment      |
+| [Design system](../DESIGN.md)                 | Tokens, type, layout, and interaction patterns                         |
+| [Browser QA](qa/phase-1/README.md)            | Fixture isolation, regression coverage, and screenshot reproduction    |
+| [Changelog](../CHANGELOG.md)                  | Development milestones and unreleased changes                          |
 
 | Engineering records                                           | Contents                                                        |
 | ------------------------------------------------------------- | --------------------------------------------------------------- |

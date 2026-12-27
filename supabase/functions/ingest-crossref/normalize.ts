@@ -1,12 +1,9 @@
 /**
  * Crossref record validation and normalization.
  *
- * Direct port of backend/CrossrefService.js. Semantics are preserved
- * exactly; in particular no franc language detection is applied here
- * (frontend filtering in src/lib/articles.server.ts is unchanged and
- * remains the only franc consumer).
+ * Crossref registration instants become IST calendar dates.
  */
-
+import { istDate, monthStart } from "../_shared/calendar.ts";
 import type { Article } from "./config.ts";
 
 /** Matches only verified non-research paratext titles. */
@@ -34,7 +31,10 @@ export interface CrossrefItem {
  * Returns null for records that must be rejected (counted as rejected,
  * never inserted).
  */
-export function normalizeCrossrefArticle(item: CrossrefItem | null | undefined): Article | null {
+export function normalizeCrossrefArticle(
+  item: CrossrefItem | null | undefined,
+  now = Date.now(),
+): Article | null {
   if (!item) {
     return null;
   }
@@ -68,13 +68,16 @@ export function normalizeCrossrefArticle(item: CrossrefItem | null | undefined):
     return null;
   }
 
+  const date = extractCreatedDate(item, now);
+  if (!date || date < monthStart(now)) return null;
+
   const journal =
     Array.isArray(item["container-title"]) && item["container-title"].length > 0
       ? String(item["container-title"][0]).trim()
       : "Unknown Journal";
 
   return {
-    date: extractCreatedDate(item),
+    date,
     doi,
     title,
     journal,
@@ -120,14 +123,25 @@ export function cleanCrossrefTitle(value: unknown): string {
     .trim();
 }
 
-/** Extracts the YYYY-MM-DD date portion of created["date-time"], or null. */
-export function extractCreatedDate(item: CrossrefItem): string | null {
+/** Converts a valid Crossref registration instant to its IST day. */
+export function extractCreatedDate(item: CrossrefItem, now = Date.now()): string | null {
   const created =
     item.created && typeof item.created === "object"
       ? (item.created as Record<string, unknown>)["date-time"]
       : undefined;
 
-  return created ? String(created).split("T")[0] : null;
+  if (
+    typeof created !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
+      created,
+    )
+  )
+    return null;
+  const instant = Date.parse(created);
+  if (!Number.isFinite(instant) || instant > now) return null;
+  const day = created.slice(0, 10);
+  if (new Date(day).toISOString().slice(0, 10) !== day) return null;
+  return istDate(instant);
 }
 
 /** Parity flag with GAS isFrontendVisible_: false for empty or all-uppercase titles. */

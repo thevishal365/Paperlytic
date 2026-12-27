@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Scoped research and private bookmarks to the IST calendar month, including Crossref validation, browser cache rollover, and visible reset notices.
+- Activated hourly PostgreSQL cleanup for expired articles, bookmarks and 30-day ingestion logs, with the first sweep scheduled for 1 January 2027 at midnight IST. Accounts and leases remain intact.
+- Removed the legacy Google Apps Script source and its ESLint exception. Supabase continues to run Crossref ingestion.
+- Removed both research guides, their About links, and their sitemap entries. The former URLs return the standard 404 page.
 - Removed unreferenced UI primitives, their unused hook, and redundant direct dependencies.
 - Rewrote the README with four screenshots from the running app, a contributor quick start, and an architecture overview.
 - Consolidated current documentation and kept the Phase 1 engineering and QA records accessible.

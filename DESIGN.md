@@ -32,7 +32,7 @@ The raster variants use the same mark. Browser fallbacks are 16 × 16 and 32 × 
 
 ## Patterns
 
-- **Navigation.** Exact-route `aria-current` and a visible selected treatment. A skip link targets the shared main landmark. Guides are linked from About.
+- **Navigation.** Exact-route `aria-current` and a visible selected treatment. A skip link targets the shared main landmark. About explains the data source, ingestion process, and feed controls.
 - **Buttons.** Use a filled primary action for the strongest task, outlined controls for secondary actions and ghost buttons for compact utility actions. Primary interactions use a 44px target.
 - **Search.** Use a persistent title/journal label, a 16px input, a clear button, and a submit action. Typing takes control from subject shortcuts. A subject instantly runs the corresponding title/journal query. All papers resets both.
 - **Paper rows.** Place the title and journal first, then the Crossref record date and DOI. Group rows with separators. Use a publisher action only for a structurally valid DOI. Bookmarks use a filled icon and pressed state. Reserve badges for meaningful states such as email verification.

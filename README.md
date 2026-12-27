@@ -1,6 +1,6 @@
 # Paperlytic
 
-Paperlytic is a research index for exploring Crossref records, searching paper titles and journals, and saving papers to a private library with Google sign-in. Full-text access depends on the publisher and your access rights.
+Paperlytic is a monthly research index for exploring Crossref records, searching paper titles and journals, and saving papers to a private library with Google sign-in. Full-text access depends on the publisher and your access rights.
 
 **[Open Paperlytic](https://paperlytic.netlify.app/)** · [Project documentation](docs/README.md) · [Deployment guide](docs/operations.md#netlify)
 
@@ -12,7 +12,7 @@ Paperlytic is a research index for exploring Crossref records, searching paper t
 
 ![Paperlytic desktop research feed with subject shortcuts, title and journal search, and paper rows](docs/assets/screenshots/research-feed.png)
 
-_Screenshots show the running application with synthetic demonstration records._
+_Screenshots use synthetic records and predate the monthly notices._
 
 <details>
 <summary>Search results, bookmark library, and mobile feed</summary>
@@ -32,7 +32,10 @@ _Screenshots show the running application with synthetic demonstration records._
 - Use the subject rail on desktop or the subject picker on mobile.
 - Open original publisher destinations through available DOI links.
 - Save papers to a private research library with Google sign-in.
-- Read guides on following new research and comparing scholarly search tools.
+
+### Monthly retention
+
+At midnight on the 1st (Asia/Kolkata), the feed starts a new calendar month and private bookmarks expire across all devices. Copy important DOIs elsewhere before then. Google accounts and sign-in sessions survive the reset. Run and subject logs expire after 30 days. The [database cleanup job](docs/operations.md#monthly-retention) is active and first becomes eligible to delete records on 1 January 2027 at 00:00 IST. The policy limits accumulation without guaranteeing a free-tier fit.
 
 ### Privacy and limitations
 
@@ -73,12 +76,11 @@ flowchart LR
 
 ```text
 src/              TanStack routes, components, styles, and server entry
-  routes/         Research feed, bookmarks, profile, guides, and sitemap
+  routes/         Research feed, bookmarks, profile, About, and sitemap
   components/     Application UI and shared primitives
   integrations/   Supabase browser client and database types
   lib/            Article server functions and feed utilities
 supabase/         Ingestion function, follow-up migrations, and scheduler reference
-backend/          Legacy Google Apps Script source
 public/           Paperlytic logo, favicon variants, and crawler configuration
 tests/            Browser fixtures, regression checks, and SSR verification
 docs/             Maintainer guides, product screenshots, and engineering records
@@ -127,11 +129,13 @@ npm run test:frontend
 
 The browser tests use local fixtures for articles, authentication, and bookmark operations. They cover search, subject selection, pagination, account state, responsive navigation, and automated accessibility checks. Production OAuth and bookmark interactions require separate live-account verification. [Browser QA and screenshots](docs/qa/phase-1/README.md)
 
-Run the ingestion unit tests with Deno. These tests exercise subject resolution and lease logic.
+Run the ingestion unit tests with Deno. These tests cover subject resolution, lease handling and IST month boundaries.
 
 ```bash
-deno test supabase/functions/ingest-crossref/lease_test.ts supabase/functions/ingest-crossref/subjects_test.ts
+deno test supabase/functions/ingest-crossref/
 ```
+
+See [local retention tests](docs/operations.md#local-retention-tests) for the isolated PostgreSQL checks.
 
 ## Deployment
 
