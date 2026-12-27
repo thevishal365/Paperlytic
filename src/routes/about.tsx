@@ -1,20 +1,20 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { EditorialPage } from "@/components/EditorialPage";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About Paperlytic — How the research feed is built" },
+      { title: "About Paperlytic — Monthly research discovery" },
       {
         name: "description",
         content:
-          "Learn how Paperlytic indexes Crossref records, makes paper titles and journals searchable, and links to research sources.",
+          "Learn how monthly Crossref discovery, bookmark resets and account retention work.",
       },
       { property: "og:title", content: "About Paperlytic" },
       {
         property: "og:description",
         content:
-          "The pipeline behind Paperlytic: Crossref API, an hourly serverless worker, Postgres storage, and a minimal live frontend.",
+          "How Paperlytic collects Crossref records and resets the feed and bookmarks each month.",
       },
       { property: "og:type", content: "article" },
       { property: "og:url", content: "https://paperlytic.netlify.app/about" },
@@ -37,7 +37,7 @@ const steps = [
   },
   {
     title: "The store",
-    body: "Clean records are stored in PostgreSQL, with DOI-based deduplication keeping the feed consistent.",
+    body: "We keep only records registered this calendar month in India. At 12:00 AM IST on the 1st, the feed and everyone’s private bookmarks reset. Your permanent account stays active across resets.",
   },
   {
     title: "The interface",
@@ -49,26 +49,8 @@ function About() {
   return (
     <EditorialPage
       title="About Paperlytic"
-      intro="Paperlytic is a searchable index of academic research registered with Crossref. Browse recent records across disciplines and keep a private library of papers you want to revisit."
+      intro="Paperlytic is a monthly research discovery tool. It does not maintain a permanent academic archive. Keep a copy of any DOI you want to revisit after the monthly reset."
       sections={steps}
-    >
-      <section aria-labelledby="research-guides">
-        <h2 id="research-guides" className="section-title mb-3">
-          Research guides
-        </h2>
-        <ul className="space-y-3">
-          <li>
-            <Link className="editorial-link" to="/guides/tracking-new-research">
-              How to track new research papers
-            </Link>
-          </li>
-          <li>
-            <Link className="editorial-link" to="/guides/google-scholar-alternatives">
-              Google Scholar alternatives
-            </Link>
-          </li>
-        </ul>
-      </section>
-    </EditorialPage>
+    />
   );
 }

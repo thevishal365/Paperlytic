@@ -63,11 +63,12 @@ export const papers = Array.from({ length: 174 }, (_, index) => {
         : index === 10
           ? "invalid-doi"
           : `10.5555/paperlytic.synthetic.${index + 1}`,
-    date: "2026-10-08",
+    date: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date()),
   };
 });
 export const savedPaper = {
   id: "bookmark-1",
+  created_at: new Date().toISOString(),
   user_id: fixtureUser.id,
   doi: papers[0].doi,
   title: papers[0].title,
@@ -134,7 +135,18 @@ export async function startFixtures() {
     const matches = (row) =>
       equal("user_id", row.user_id) && equal("doi", row.doi) && equal("id", row.id);
     if (method === "GET") {
-      const rows = state.bookmarks.filter(matches).slice().reverse();
+      const bounds = searchParams.getAll("created_at");
+      const rows = state.bookmarks
+        .filter(matches)
+        .filter((row) =>
+          bounds.every((value) =>
+            value.startsWith("gte.")
+              ? Date.parse(row.created_at) >= Date.parse(value.slice(4))
+              : Date.parse(row.created_at) < Date.parse(value.slice(3)),
+          ),
+        )
+        .slice()
+        .reverse();
       const from = Number(searchParams.get("offset") ?? 0);
       const limit = Number(searchParams.get("limit") ?? rows.length);
       return send(200, rows.slice(from, from + limit));
@@ -150,7 +162,11 @@ export async function startFixtures() {
       const existing = state.bookmarks.find(
         (row) => row.user_id === values.user_id && row.doi === values.doi,
       );
-      const row = { ...values, id: existing?.id ?? `bookmark-${state.requests.length}` };
+      const row = {
+        ...values,
+        created_at: new Date().toISOString(),
+        id: existing?.id ?? `bookmark-${state.requests.length}`,
+      };
       state.bookmarks = [...state.bookmarks.filter((item) => item.id !== row.id), row];
       return send(201, request.headers.accept?.includes("object+json") ? row : [row]);
     }

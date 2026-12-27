@@ -1,3 +1,4 @@
+import { monthStart, monthBounds } from "../../supabase/functions/_shared/calendar";
 import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -9,13 +10,13 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useMemo, type ReactNode, type ComponentProps } from "react";
+import { useEffect, useState, useMemo, type ReactNode, type ComponentProps } from "react";
 import { CircleAlert, Search } from "lucide-react";
 import { ApplicationShell } from "@/components/ApplicationShell";
 import { PageStatus } from "@/components/PageStatus";
 import { Button } from "@/components/ui/button";
 import { AuthProvider } from "@/hooks/use-auth";
-import { BASE_FEED_KEY, FEED_CACHE_VERSION } from "@/lib/articles";
+import { baseFeedKey, FEED_CACHE_VERSION } from "@/lib/articles";
 import appCss from "../styles.css?url";
 import rubik400 from "@fontsource/rubik/files/rubik-latin-400-normal.woff2?url";
 
@@ -94,6 +95,38 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const { queryClient } = Route.useRouteContext();
+  const [month, setMonth] = useState(() => monthStart());
+  useEffect(() => {
+    let timer: number;
+    function checkMonth() {
+      window.clearTimeout(timer);
+      const current = monthStart();
+      if (current !== month) {
+        queryClient.removeQueries({
+          predicate: ({ queryKey }) =>
+            (queryKey[0] === "articles" || queryKey[0] === "bookmarks") && queryKey[2] !== current,
+        });
+        localStorage.removeItem(FEED_CACHE_VERSION);
+        setMonth(current);
+        return;
+      }
+      // Browser timers cannot reliably span a full month.
+      timer = window.setTimeout(
+        checkMonth,
+        Math.min(86400000, monthBounds(month).until - Date.now()),
+      );
+    }
+    checkMonth();
+    window.addEventListener("pageshow", checkMonth);
+    window.addEventListener("focus", checkMonth);
+    document.addEventListener("visibilitychange", checkMonth);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", checkMonth);
+      window.removeEventListener("focus", checkMonth);
+      document.removeEventListener("visibilitychange", checkMonth);
+    };
+  }, [month, queryClient]);
   const persistOptions = useMemo<
     ComponentProps<typeof PersistQueryClientProvider>["persistOptions"]
   >(() => {
@@ -101,6 +134,9 @@ function RootShell({ children }: { children: ReactNode }) {
       storage: typeof window === "undefined" ? undefined : window.localStorage,
       key: FEED_CACHE_VERSION,
       throttleTime: 1000,
+      // A throttled write from an expired month can finish after the sweep.
+      serialize: (client) =>
+        JSON.stringify(client.buster === FEED_CACHE_VERSION + monthStart() ? client : null),
     });
     return {
       persister: {
@@ -120,14 +156,14 @@ function RootShell({ children }: { children: ReactNode }) {
         },
       },
       maxAge: 24 * 60 * 60_000,
-      buster: FEED_CACHE_VERSION,
+      buster: FEED_CACHE_VERSION + month,
       dehydrateOptions: {
         shouldDehydrateMutation: () => false,
         shouldDehydrateQuery: ({ queryKey, state }) =>
           state.data !== undefined && isDefaultFeed(queryKey),
       },
     };
-  }, []);
+  }, [month]);
   return (
     <html lang="en">
       <head>
@@ -136,7 +172,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body>
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <AuthProvider>
-            <ApplicationShell>{children}</ApplicationShell>
+            <ApplicationShell key={month}>{children}</ApplicationShell>
           </AuthProvider>
         </PersistQueryClientProvider>
         <Scripts />
@@ -146,8 +182,8 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function isDefaultFeed(queryKey: readonly unknown[]) {
+  const key = baseFeedKey();
   return (
-    queryKey.length === BASE_FEED_KEY.length &&
-    BASE_FEED_KEY.every((segment, index) => segment === queryKey[index])
+    queryKey.length === key.length && key.every((segment, index) => segment === queryKey[index])
   );
 }

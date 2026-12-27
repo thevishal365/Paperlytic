@@ -1,3 +1,4 @@
+import { monthStart, monthBounds } from "../../supabase/functions/_shared/calendar";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -8,11 +9,14 @@ export type BookmarkRow = Pick<
   "id" | "doi" | "title" | "journal" | "published_date"
 >;
 
-export const bookmarkKey = (userId: string | undefined) => ["bookmarks", userId] as const;
+export const bookmarkKey = (userId: string | undefined, month = monthStart()) =>
+  ["bookmarks", userId, month] as const;
 
 export function useBookmarks(userId: string | undefined) {
+  const month = monthStart();
+  const { from, until } = monthBounds(month);
   return useQuery({
-    queryKey: bookmarkKey(userId),
+    queryKey: bookmarkKey(userId, month),
     enabled: Boolean(userId),
     queryFn: async ({ signal }) => {
       if (!userId) return [];
@@ -23,6 +27,8 @@ export function useBookmarks(userId: string | undefined) {
           .from("bookmarks")
           .select("id, doi, title, journal, published_date")
           .eq("user_id", userId)
+          .gte("created_at", new Date(from).toISOString())
+          .lt("created_at", new Date(until).toISOString())
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .range(offset, offset + size - 1)
@@ -45,6 +51,7 @@ export async function updateBookmark(userId: string, article: Article, saved: bo
       .from("bookmarks")
       .delete()
       .eq("user_id", userId)
+      .gte("created_at", new Date(monthBounds(monthStart()).from).toISOString())
       .eq("doi", doi);
     if (error) throw new Error("Bookmark removal failed");
     return null;

@@ -1,16 +1,13 @@
-import type { ReactNode } from "react";
 import { BackToFeed } from "@/components/ApplicationShell";
 
 export function EditorialPage({
   title,
   intro,
   sections,
-  children,
 }: {
   title: string;
   intro: string;
   sections: { title: string; body: string }[];
-  children?: ReactNode;
 }) {
   return (
     <article className="page-width editorial-page">
@@ -29,7 +26,6 @@ export function EditorialPage({
           </li>
         ))}
       </ol>
-      {children}
     </article>
   );
 }

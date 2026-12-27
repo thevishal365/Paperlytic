@@ -4,23 +4,21 @@ import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DesktopSubjects, MobileSubjects } from "@/components/SubjectNavigation";
 import { FeedResults } from "@/components/FeedResults";
-import { BASE_FEED_KEY } from "@/lib/articles";
+import { baseFeedKey } from "@/lib/articles";
 import { getInitialFeed } from "@/lib/articles.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Paperlytic — Live feed for academia" },
+      { title: "Paperlytic — Monthly research feed" },
       {
         name: "description",
-        content:
-          "Discover academic papers by title or journal in Paperlytic’s Crossref research index.",
+        content: "Search Crossref records registered this month by title or journal.",
       },
-      { property: "og:title", content: "Paperlytic — Live feed for academia" },
+      { property: "og:title", content: "Paperlytic — Monthly research feed" },
       {
         property: "og:description",
-        content:
-          "Browse Crossref research records, search by title or journal, and save papers to your library.",
+        content: "Browse this month’s Crossref records and bookmark papers until month end (IST).",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://paperlytic.netlify.app/" },
@@ -36,8 +34,7 @@ export const Route = createFileRoute("/")({
             "@type": "WebSite",
             name: "Paperlytic",
             url: "https://paperlytic.netlify.app/",
-            description:
-              "Discover academic papers by title or journal in Paperlytic’s Crossref research index.",
+            description: "Search Crossref records registered this month by title or journal.",
           },
           {
             "@context": "https://schema.org",
@@ -55,7 +52,7 @@ export const Route = createFileRoute("/")({
   // papers in the initial HTML. Skipped when the cache already has the feed
   // (client navigations), and never fatal if Supabase is unavailable.
   loader: async ({ context }) => {
-    const cached = context.queryClient.getQueryData(BASE_FEED_KEY);
+    const cached = context.queryClient.getQueryData(baseFeedKey());
     if (cached) return { initialFeed: null };
     return { initialFeed: await getInitialFeed() };
   },
@@ -103,7 +100,8 @@ function Index() {
       <header className="discovery-intro">
         <h1 className="page-title">Discover research</h1>
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-          Search academic papers and save them to your library.
+          Paperlytic displays research records from the current calendar month. The feed resets
+          automatically on the 1st of every month.
         </p>
         <form
           className="research-search mt-6"

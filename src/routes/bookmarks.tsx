@@ -10,10 +10,13 @@ import { useBookmarks } from "@/hooks/use-bookmarks";
 export const Route = createFileRoute("/bookmarks")({
   head: () => ({
     meta: [
-      { title: "Bookmarks — Paperlytic" },
-      { name: "description", content: "Your saved academic papers on Paperlytic." },
-      { property: "og:title", content: "Bookmarks — Paperlytic" },
-      { property: "og:description", content: "Your saved academic papers on Paperlytic." },
+      { title: "Monthly bookmarks — Paperlytic" },
+      { name: "description", content: "Your private bookmarks for the current month (IST)." },
+      { property: "og:title", content: "Monthly bookmarks — Paperlytic" },
+      {
+        property: "og:description",
+        content: "Your private bookmarks for the current month (IST).",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -30,7 +33,12 @@ function BookmarksPage() {
       <header className="page-intro">
         <h1 className="page-title">Bookmarks</h1>
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-          Your private library of saved research papers.
+          Your private library for this month.
+        </p>
+        <h2 className="section-title mt-4">Monthly bookmark reset</h2>
+        <p className="mt-2 text-muted-foreground">
+          Your bookmarks are saved until the end of the current month and automatically cleared on
+          the 1st of every month at 12:00 AM IST.
         </p>
       </header>
       {isLoading || (user && library.isPending) ? (
@@ -56,7 +64,7 @@ function BookmarksPage() {
         <PageStatus
           icon={LockKeyhole}
           title="Sign in to see your bookmarks"
-          description="Save papers from the feed and come back to them from any device."
+          description="Access this month’s saved papers across devices."
           action={
             <Button asChild>
               <Link to="/profile">Sign in</Link>
@@ -102,7 +110,7 @@ function BookmarksPage() {
             <PageStatus
               icon={Bookmark}
               title="Your library is empty"
-              description="Bookmark a paper from the research feed to find it here later."
+              description="Bookmark a paper from the feed to keep it here until the end of this month."
               action={
                 <Button asChild>
                   <Link to="/">Discover papers</Link>

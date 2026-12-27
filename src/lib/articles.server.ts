@@ -8,23 +8,11 @@ import {
   type ArticlePage,
 } from "./articles";
 
-const FEED_TIME_ZONE = "Asia/Kolkata";
-
-function getTodayInFeedTimeZone(): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: FEED_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-
-  return `${values.year}-${values.month}-${values.day}`;
-}
+import { monthStart, istDate } from "../../supabase/functions/_shared/calendar";
 
 async function fetchArticles(offset: number, search: string): Promise<Article[]> {
-  const today = getTodayInFeedTimeZone();
-  let url = `${PAPERLYTIC_API}?select=*&date=lte.${today}&order=date.desc.nullslast,created_at.desc&limit=${PAGE_SIZE}&offset=${offset}`;
+  const today = istDate();
+  let url = `${PAPERLYTIC_API}?select=*&date=gte.${monthStart()}&date=lte.${today}&order=date.desc.nullslast,created_at.desc&limit=${PAGE_SIZE}&offset=${offset}`;
   const term = search.trim();
   if (term) {
     const q = encodeURIComponent(term);
@@ -40,7 +28,9 @@ async function fetchArticles(offset: number, search: string): Promise<Article[]>
   });
 
   if (!res.ok) throw new Error(`Feed unavailable (${res.status})`);
-  return (await res.json()) as Article[];
+  const rows = (await res.json()) as Article[];
+  const start = monthStart();
+  return rows.filter(({ date }) => date && date >= start && date <= today);
 }
 
 function filterArticlesForFrontend(articles: Article[]): Article[] {

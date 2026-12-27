@@ -1,3 +1,4 @@
+import { monthStart } from "../../supabase/functions/_shared/calendar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bookmark, LoaderCircle } from "lucide-react";
@@ -20,6 +21,7 @@ export function BookmarkButton({
   disabled?: boolean;
   library?: boolean;
 }) {
+  const month = monthStart();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pending = useRef(false);
@@ -28,7 +30,7 @@ export function BookmarkButton({
     mutationFn: ({ account, wasSaved }: { account: string; wasSaved: boolean }) =>
       updateBookmark(account, article, wasSaved),
     onSuccess: async (bookmark, { account, wasSaved }) => {
-      const key = bookmarkKey(account);
+      const key = bookmarkKey(account, month);
       await queryClient.cancelQueries({ queryKey: key, exact: true });
       queryClient.setQueryData<BookmarkRow[]>(key, (items) => {
         if (!items) return undefined;
@@ -40,7 +42,7 @@ export function BookmarkButton({
       }
     },
     onError: (_error, { account, wasSaved }) => {
-      if (queryClient.getQueryData(bookmarkKey(account))) {
+      if (queryClient.getQueryData(bookmarkKey(account, month))) {
         toast.error(wasSaved ? "Couldn’t remove the bookmark" : "Couldn’t bookmark the paper");
       }
     },
@@ -62,13 +64,13 @@ export function BookmarkButton({
       aria-busy={mutation.isPending}
       aria-pressed={userId && !library && !disabled ? saved : undefined}
       aria-label={`${label}: ${title}`}
-      title={action}
+      title={saved ? action : action + " until month end (IST)"}
       onClick={() => {
         if (!userId) {
           void navigate({ to: "/profile" });
           return;
         }
-        if (pending.current) return;
+        if (pending.current || month !== monthStart()) return;
         pending.current = true;
         mutation.mutate({ account: userId, wasSaved: saved });
       }}

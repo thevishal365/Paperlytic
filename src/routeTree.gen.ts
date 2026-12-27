@@ -14,8 +14,6 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as BookmarksRouteImport } from './routes/bookmarks'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as GuidesGoogleScholarAlternativesRouteImport } from './routes/guides/google-scholar-alternatives'
-import { Route as GuidesTrackingNewResearchRouteImport } from './routes/guides/tracking-new-research'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,18 +40,6 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GuidesGoogleScholarAlternativesRoute =
-  GuidesGoogleScholarAlternativesRouteImport.update({
-    id: '/guides/google-scholar-alternatives',
-    path: '/guides/google-scholar-alternatives',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const GuidesTrackingNewResearchRoute =
-  GuidesTrackingNewResearchRouteImport.update({
-    id: '/guides/tracking-new-research',
-    path: '/guides/tracking-new-research',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,8 +47,6 @@ export interface FileRoutesByFullPath {
   '/bookmarks': typeof BookmarksRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/guides/google-scholar-alternatives': typeof GuidesGoogleScholarAlternativesRoute
-  '/guides/tracking-new-research': typeof GuidesTrackingNewResearchRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,8 +54,6 @@ export interface FileRoutesByTo {
   '/bookmarks': typeof BookmarksRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/guides/google-scholar-alternatives': typeof GuidesGoogleScholarAlternativesRoute
-  '/guides/tracking-new-research': typeof GuidesTrackingNewResearchRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,37 +62,13 @@ export interface FileRoutesById {
   '/bookmarks': typeof BookmarksRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/guides/google-scholar-alternatives': typeof GuidesGoogleScholarAlternativesRoute
-  '/guides/tracking-new-research': typeof GuidesTrackingNewResearchRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/about'
-    | '/bookmarks'
-    | '/profile'
-    | '/sitemap.xml'
-    | '/guides/google-scholar-alternatives'
-    | '/guides/tracking-new-research'
+  fullPaths: '/' | '/about' | '/bookmarks' | '/profile' | '/sitemap.xml'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/about'
-    | '/bookmarks'
-    | '/profile'
-    | '/sitemap.xml'
-    | '/guides/google-scholar-alternatives'
-    | '/guides/tracking-new-research'
-  id:
-    | '__root__'
-    | '/'
-    | '/about'
-    | '/bookmarks'
-    | '/profile'
-    | '/sitemap.xml'
-    | '/guides/google-scholar-alternatives'
-    | '/guides/tracking-new-research'
+  to: '/' | '/about' | '/bookmarks' | '/profile' | '/sitemap.xml'
+  id: '__root__' | '/' | '/about' | '/bookmarks' | '/profile' | '/sitemap.xml'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,8 +77,6 @@ export interface RootRouteChildren {
   BookmarksRoute: typeof BookmarksRoute
   ProfileRoute: typeof ProfileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  GuidesGoogleScholarAlternativesRoute: typeof GuidesGoogleScholarAlternativesRoute
-  GuidesTrackingNewResearchRoute: typeof GuidesTrackingNewResearchRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -160,20 +116,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/guides/google-scholar-alternatives': {
-      id: '/guides/google-scholar-alternatives'
-      path: '/guides/google-scholar-alternatives'
-      fullPath: '/guides/google-scholar-alternatives'
-      preLoaderRoute: typeof GuidesGoogleScholarAlternativesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/guides/tracking-new-research': {
-      id: '/guides/tracking-new-research'
-      path: '/guides/tracking-new-research'
-      fullPath: '/guides/tracking-new-research'
-      preLoaderRoute: typeof GuidesTrackingNewResearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -183,8 +125,6 @@ const rootRouteChildren: RootRouteChildren = {
   BookmarksRoute: BookmarksRoute,
   ProfileRoute: ProfileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  GuidesGoogleScholarAlternativesRoute: GuidesGoogleScholarAlternativesRoute,
-  GuidesTrackingNewResearchRoute: GuidesTrackingNewResearchRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

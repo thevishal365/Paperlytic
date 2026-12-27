@@ -1,3 +1,4 @@
+import { monthStart } from "../../supabase/functions/_shared/calendar";
 import { infiniteQueryOptions } from "@tanstack/react-query";
 
 import { fetchArticlesPage } from "./articles.functions";
@@ -11,7 +12,7 @@ export const PAGE_SIZE = 30;
 export const FEED_CACHE_VERSION = "paperlytic-feed-v3";
 
 /** Cache key for the default, unsearched feed (the only persisted one). */
-export const BASE_FEED_KEY = ["articles", ""] as const;
+export const baseFeedKey = () => ["articles", "", monthStart()] as const;
 
 /** Keep the persisted/in-memory page count bounded. */
 export const MAX_PAGES = 5;
@@ -61,8 +62,11 @@ export function formatDate(value?: string | null) {
 
 export function articlesInfiniteQueryOptions(search: string, start = 0) {
   const term = search.trim();
+  const month = monthStart();
   const queryKey =
-    start === 0 ? (["articles", term] as const) : (["articles", term, start] as const);
+    start === 0
+      ? (["articles", term, month] as const)
+      : (["articles", term, month, start] as const);
   return infiniteQueryOptions({
     queryKey,
     queryFn: ({ pageParam, signal }) =>

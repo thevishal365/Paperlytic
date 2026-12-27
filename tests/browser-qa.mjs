@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { chromium, firefox, webkit } from "playwright-core";
 import { fixtureUser, papers, savedPaper, startFixtures } from "./qa-fixtures.mjs";
 
+const month = papers[0].date.slice(0, 7) + "-01";
 const require = createRequire(import.meta.url);
 const base = "http://127.0.0.1:4175";
 const mock = "http://127.0.0.1:4176";
@@ -127,7 +128,7 @@ async function captureReadme() {
       journal: "Journal of Regional Climate Studies",
       doi: "10.5555/paperlytic.synthetic.basins",
     },
-  ].map((paper, index) => ({ ...paper, date: `2026-10-${24 - index}` }));
+  ].map((paper) => ({ ...paper, date: papers[0].date }));
 
   const desktop = await open(1440, false, "/", 1000);
   const results = desktop.getByRole("list", { name: "Research papers" });
@@ -214,12 +215,6 @@ async function captureBaseline() {
     ["/profile", false, "profile-sign-in", "Continue with Google"],
     ["/profile", true, "profile-account", "Mira Chen"],
     ["/about", false, "about", "The data source"],
-    [
-      "/guides/tracking-new-research",
-      false,
-      "guide",
-      "How to Track New Research Papers in Real Time",
-    ],
   ]) {
     const route = await open(1440, signedIn, path);
     await route.getByText(visible, { exact: true }).first().waitFor();
@@ -436,10 +431,10 @@ async function verifyRedesign() {
 
   if (!smokeOnly) {
     fixtures.state.failOffset = 30;
-    while (!(await page.getByRole("button", { name: "Retry loading more" }).isVisible())) {
-      await load.click();
-      await waitForPaging(page);
-    }
+    await load.click();
+    await paperList.getByRole("heading", { name: papers[28].title, exact: true }).waitFor();
+    await load.click();
+    await page.getByRole("button", { name: "Retry loading more" }).waitFor();
     assert.ok(
       await paperList.getByRole("heading", { name: papers[0].title, exact: true }).isVisible(),
     );
@@ -477,16 +472,12 @@ async function verifyRedesign() {
   await nav.getByRole("link", { name: "About", exact: true }).click();
   await main.getByRole("heading", { name: "About Paperlytic" }).waitFor();
   await shot(page, "about");
-  await main.getByRole("link", { name: "How to track new research papers" }).click();
-  await main
-    .getByRole("heading", { name: "How to Track New Research Papers in Real Time" })
-    .waitFor();
-  await shot(page, "guide");
-  await main.getByRole("link", { name: "Google Scholar alternatives" }).click();
-  await main.getByRole("heading", { name: /Best Google Scholar Alternatives/ }).waitFor();
+  await main.getByRole("heading", { name: "The data source" }).waitFor();
+  assert.equal(await page.locator('a[href*="/guides/"]').count(), 0);
+  assert.equal(await main.getByText("Research guides", { exact: true }).count(), 0);
   await page.setViewportSize({ width: 320, height: 844 });
-  await checkReflow(page, "guide at 320px");
-  await crawlAxe(page, "guide");
+  await checkReflow(page, "About at 320px");
+  await crawlAxe(page, "About");
   await page.setViewportSize({ width: 1440, height: 960 });
   const returns = articleRequests().length;
   await nav.getByRole("link", { name: "Feed", exact: true }).click();
@@ -502,6 +493,7 @@ async function verifyRedesign() {
 
   await nav.getByRole("link", { name: "Bookmarks", exact: true }).click();
   await main.getByText("Sign in to see your bookmarks").waitFor();
+  await main.getByText("Monthly bookmark reset").waitFor();
   await shot(page, "bookmarks-signed-out");
   await main.getByRole("link", { name: "Sign in", exact: true }).click();
   await main.getByRole("button", { name: "Continue with Google" }).waitFor();
@@ -513,7 +505,7 @@ async function verifyRedesign() {
       const entry = JSON.parse(localStorage.getItem("paperlytic-feed-v3"));
       return JSON.stringify(entry?.clientState.queries.map(({ queryKey }) => queryKey));
     }),
-    '[["articles",""]]',
+    JSON.stringify([["articles", "", month]]),
   );
   if (!smokeOnly) {
     fixtures.state.failFeed = true;
@@ -545,6 +537,7 @@ async function verifyRedesign() {
   await page.context().close();
 
   await verifyLibrary();
+  if (!smokeOnly) await verifyRollover();
   const missing = await open(390, false, "/missing-page");
   await missing.getByRole("heading", { name: "Page not found" }).waitFor();
   await checkReflow(missing, "not found");
@@ -599,6 +592,64 @@ async function crawlAxe(page, label) {
   );
 }
 
+async function verifyRollover() {
+  fixtures.state.bookmarks = [
+    { ...savedPaper },
+    {
+      ...savedPaper,
+      id: "expired",
+      doi: "expired",
+      title: "Expired bookmark",
+      created_at: "2000-01-01T00:00:00Z",
+    },
+  ];
+  for (const path of ["/", "/bookmarks"]) {
+    const page = await open(390, true, path);
+    const title = page.getByRole("heading", { name: papers[0].title, exact: true });
+    await title.waitFor();
+    if (path === "/") {
+      await page.getByText(/Paperlytic displays research records/).waitFor();
+      await page.waitForFunction(() => localStorage.getItem("paperlytic-feed-v3"));
+      // Restore an otherwise fresh cache from the previous calendar month while the API fails.
+      await page.evaluate(() => {
+        const key = "paperlytic-feed-v3";
+        const cache = JSON.parse(localStorage.getItem(key));
+        cache.buster = key + "2000-01-01";
+        cache.clientState.queries[0].queryKey[2] = "2000-01-01";
+        localStorage.setItem(key, JSON.stringify(cache));
+      });
+      fixtures.state.failFeed = true;
+      await page.reload();
+      await page.getByText("The research feed is unavailable").waitFor();
+      assert.equal(await title.count(), 0);
+      fixtures.state.failFeed = false;
+      await page.getByRole("button", { name: "Try again" }).click();
+      await title.waitFor();
+      await page.waitForFunction(
+        (name) => localStorage.getItem("paperlytic-feed-v3")?.includes(name),
+        papers[0].title,
+      );
+    } else {
+      await page.getByText("Monthly bookmark reset").waitFor();
+      assert.equal(await page.getByText("Expired bookmark").count(), 0);
+    }
+    await page.context().setOffline(true);
+    const next = new Date(month);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    await page.clock.setFixedTime(new Date(next.getTime() - 19800000));
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await title.waitFor({ state: "hidden", timeout: 5000 });
+    assert.ok(await page.evaluate(() => localStorage.getItem("sb-127-auth-token")));
+    assert.ok(
+      !(await page.evaluate(
+        (title) => localStorage.getItem("paperlytic-feed-v3")?.includes(title),
+        papers[0].title,
+      )),
+    );
+    await page.context().close();
+  }
+}
+
 async function verifyLibrary() {
   fixtures.state.bookmarks = [{ ...savedPaper }];
   const before = bookmarkReads();
@@ -631,7 +682,7 @@ async function verifyLibrary() {
         mutations: clientState.mutations,
       };
     }),
-    { keys: [["articles", ""]], mutations: [] },
+    { keys: [["articles", "", month]], mutations: [] },
   );
   await add.click();
   await page.getByText("Paper bookmarked", { exact: true }).waitFor();

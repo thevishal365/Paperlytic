@@ -1,3 +1,4 @@
+import { monthStart } from "../../supabase/functions/_shared/calendar";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
 import { CircleAlert, FileSearch } from "lucide-react";
@@ -34,7 +35,10 @@ export function FeedResults({ term, subject, settling, initialFeed, onClear }: F
   const library = useBookmarks(user?.id);
   const saved = new Set(library.data?.map((item) => item.doi));
 
-  const seed = !term && start === 0 ? initialFeed : null;
+  const seed =
+    !term && start === 0 && initialFeed && monthStart(initialFeed.fetchedAt) === monthStart()
+      ? initialFeed
+      : null;
   const seedData = seed
     ? {
         pages: [{ articles: seed.articles, hasMore: seed.hasMore }],

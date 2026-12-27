@@ -10,9 +10,9 @@ export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
       { title: "Profile — Paperlytic" },
-      { name: "description", content: "Manage your Paperlytic Google account." },
+      { name: "description", content: "Manage your account and monthly bookmarks." },
       { property: "og:title", content: "Profile — Paperlytic" },
-      { property: "og:description", content: "Manage your Paperlytic Google account." },
+      { property: "og:description", content: "Manage your account and monthly bookmarks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -97,8 +97,8 @@ function ProfilePage() {
         <h1 className="page-title">Profile</h1>
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           {user
-            ? "Manage your Paperlytic account."
-            : "Sign in to save papers and access your library across devices."}
+            ? "Your account stays active when bookmarks reset on the 1st at midnight IST."
+            : "Sign in to sync bookmarks across devices until the end of this month (IST). Your account stays active."}
         </p>
       </header>
       {isLoading ? (
